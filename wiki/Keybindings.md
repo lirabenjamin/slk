@@ -39,6 +39,7 @@
 | `Ctrl+]` | Any | Toggle thread panel |
 | `Ctrl+a` | Normal | Toggle the Activity view (mentions, thread replies, reactions, DMs) |
 | `:activity` | Normal | Open the Activity view |
+| `Enter` | Normal (activity) | Open the selected Activity item and mark it read |
 | `u` | Normal (activity) | Toggle the Activity view's unread-only filter |
 | `U` | Normal (activity) | Toggle the selected Activity item read/unread |
 | `Ctrl+t` / `Ctrl+p` | Any | Fuzzy channel finder |
