@@ -129,6 +129,9 @@ type (
 		Err   error
 	}
 	NewMessageMsg struct {
+		// TeamID is the workspace the message arrived in. Empty means
+		// the active one (tests, older senders).
+		TeamID    string
 		ChannelID string
 		Message   messages.MessageItem
 	}
