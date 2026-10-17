@@ -43,6 +43,13 @@ guard granted else {
     exit(2)
 }
 
+// Ask the accounts to sync before reading: without this, an event added
+// elsewhere (e.g. Google Calendar on the web) can take many minutes to
+// reach the local store. The sync is async, so wait briefly and re-read.
+store.refreshSourcesIfNecessary()
+Thread.sleep(forTimeInterval: 5)
+store.reset()
+
 var calendars = store.calendars(for: .event)
 if !wanted.isEmpty {
     calendars = calendars.filter { wanted.contains($0.title) || wanted.contains($0.source.title) }

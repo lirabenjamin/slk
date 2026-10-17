@@ -1,7 +1,7 @@
 // internal/ui/reducer_calendar.go
 //
 // Reducer for the read-only calendar indicator in the status bar.
-// cmd/slk owns the source, the 5-minute refetch and the once-a-minute
+// cmd/slk owns the source, the 2-minute refetch and the once-a-minute
 // re-pick from its cache (cmd/slk/calendar.go); the UI only shows the
 // pair it is handed, so this file does no I/O and keeps no timers.
 package ui
