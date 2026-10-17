@@ -87,6 +87,27 @@ func (m *Model) OpenWithScope(scope core.ThemeScope, headerText string) {
 	m.filter()
 }
 
+// SelectName moves the selection to the theme named name (matched
+// case-insensitively) when it is in the current list, so the picker
+// opens on the theme already in use.
+func (m *Model) SelectName(name string) {
+	for i, idx := range m.filtered {
+		if strings.EqualFold(m.items[idx], name) {
+			m.selected = i
+			return
+		}
+	}
+}
+
+// Highlighted returns the theme under the selection, or "" when the
+// query matches nothing.
+func (m Model) Highlighted() string {
+	if m.selected < 0 || m.selected >= len(m.filtered) {
+		return ""
+	}
+	return m.items[m.filtered[m.selected]]
+}
+
 // Scope returns the scope the picker was last opened with.
 func (m Model) Scope() core.ThemeScope { return m.scope }
 
@@ -234,7 +255,9 @@ func (m Model) ViewOverlay(termWidth, termHeight int, background string) string 
 		return background
 	}
 
-	return overlay.DimmedOverlay(termWidth, termHeight, background, box, 0.5)
+	// Undimmed: the screen behind is the live preview of the highlighted
+	// theme (see ui/mode_theme_switcher.go).
+	return overlay.DimmedOverlay(termWidth, termHeight, background, box, 0)
 }
 
 func (m Model) renderBox(termWidth int) string {

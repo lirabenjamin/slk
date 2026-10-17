@@ -132,6 +132,9 @@ type App struct {
 	newMessagePicker newmessagepicker.Model
 	workspaceFinder  workspacefinder.Model
 	themeSwitcher    themeswitcher.Model
+	// themePreviewFrom is the theme in use when the switcher opened,
+	// restored if it closes without a choice (mode_theme_switcher.go).
+	themePreviewFrom string
 	presenceMenu     presencemenu.Model
 	help             help.Model
 	threadPanel      *thread.Model
