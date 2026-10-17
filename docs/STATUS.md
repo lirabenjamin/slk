@@ -24,6 +24,7 @@ Last updated: 2026-05-03
 - [x] j/k navigation in channel list and messages
 - [x] h/l and Tab to switch focus between panels
 - [x] Ctrl+b to toggle sidebar
+- [x] W to toggle the workspace rail (`hide_workspace_rail` starts it hidden)
 - [x] Channel sidebar with sections, scrolling, and green left-border selection
 - [x] Message pane with viewport scrolling (bubbles/viewport)
 - [x] Multi-line message compose (bubbles/textarea, Shift+Enter for newline)

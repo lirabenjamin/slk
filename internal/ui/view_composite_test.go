@@ -46,7 +46,9 @@ func TestJoinPanelsHorizontal_MatchesLipgloss(t *testing.T) {
 func buildViewPanels(a *App) (panels []string, status string, contentHeight, width int) {
 	themeVer := int64(0)
 	frame := a.computeFrame()
-	panels = append(panels, a.renderRail(frame.RailWidth, frame.ContentHeight, themeVer))
+	if frame.RailWidth > 0 {
+		panels = append(panels, a.renderRail(frame.RailWidth, frame.ContentHeight, themeVer))
+	}
 	if a.sidebarVisible {
 		panels = append(panels, a.renderSidebar(frame.SidebarWidth, frame.SidebarBorder, frame.ContentHeight, themeVer))
 	}

@@ -711,6 +711,30 @@ func TestNormalModeKeys(t *testing.T) {
 		},
 
 		// -------------------------------------------------------------
+		// ToggleRail `W` (mode_normal.go, after ToggleSidebar)
+		// -------------------------------------------------------------
+		{
+			name: "W hides the workspace rail and leaves focus alone",
+			opts: normalOpts(),
+			setup: func(t *testing.T, a *App) {
+				if a.railHidden || a.railWidth() != 6 {
+					t.Fatalf("precondition: railHidden=%v railWidth=%d, want false/6",
+						a.railHidden, a.railWidth())
+				}
+			},
+			key:      keyPress('W'),
+			wantMode: ModeNormal,
+			assert: func(t *testing.T, a *App, _ tea.Cmd) {
+				if !a.railHidden || a.railWidth() != 0 {
+					t.Errorf("railHidden=%v railWidth=%d, want true/0", a.railHidden, a.railWidth())
+				}
+				if a.focusedPanel != PanelSidebar {
+					t.Errorf("focusedPanel = %v, want PanelSidebar", a.focusedPanel)
+				}
+			},
+		},
+
+		// -------------------------------------------------------------
 		// Arms 12 & 13: SidebarGrow `]` / SidebarShrink `[`
 		// (mode_normal.go:130, :136)
 		// -------------------------------------------------------------

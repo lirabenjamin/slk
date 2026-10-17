@@ -75,6 +75,39 @@ func TestAppToggleSidebar(t *testing.T) {
 	}
 }
 
+func TestAppToggleWorkspaceRail(t *testing.T) {
+	app := NewApp()
+
+	if app.railHidden || app.railWidth() != app.workspaceRail.Width() {
+		t.Fatalf("expected rail shown at full width initially, got hidden=%v width=%d",
+			app.railHidden, app.railWidth())
+	}
+
+	app.ToggleWorkspaceRail()
+	if !app.railHidden || app.railWidth() != 0 {
+		t.Errorf("expected rail hidden at width 0 after toggle, got hidden=%v width=%d",
+			app.railHidden, app.railWidth())
+	}
+
+	app.ToggleWorkspaceRail()
+	if app.railHidden || app.railWidth() != app.workspaceRail.Width() {
+		t.Errorf("expected rail shown again after second toggle, got hidden=%v width=%d",
+			app.railHidden, app.railWidth())
+	}
+
+	// The config path: SetWorkspaceRailHidden(true) starts hidden, and
+	// the runtime toggle brings it back.
+	app2 := NewApp()
+	app2.SetWorkspaceRailHidden(true)
+	if app2.railWidth() != 0 {
+		t.Errorf("expected width 0 after SetWorkspaceRailHidden(true), got %d", app2.railWidth())
+	}
+	app2.ToggleWorkspaceRail()
+	if app2.railWidth() != app2.workspaceRail.Width() {
+		t.Errorf("expected toggle to show a config-hidden rail, got width %d", app2.railWidth())
+	}
+}
+
 func TestTypingStateAddAndExpire(t *testing.T) {
 	app := NewApp()
 	app.activeChannelID = "C1"

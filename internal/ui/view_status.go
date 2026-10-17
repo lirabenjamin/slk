@@ -4,7 +4,8 @@
 //
 // The status row spans the bottom of the screen, composed of a
 // rail-colored spacer matching the workspace rail's width plus
-// the statusbar widget rendered at (a.width - railWidth). The
+// the statusbar widget rendered at (a.width - railWidth); a hidden
+// rail (railWidth 0) drops the spacer entirely. The
 // composed row is cached on (statusbar.Version, statusWidth,
 // themeVer) so a render-only keystroke (typing into compose) is
 // a single cache hit rather than a re-join + style-walk.
@@ -26,11 +27,14 @@ func (a *App) renderStatusRow(railWidth, statusWidth int, themeVer int64) string
 	if c.hit(a.statusbar.Version(), statusWidth, 1, themeVer) {
 		return c.output
 	}
-	railSpacer := lipgloss.NewStyle().
-		Width(railWidth).
-		Background(styles.RailBackground).
-		Render("")
-	out := lipgloss.JoinHorizontal(lipgloss.Center, railSpacer, a.statusbar.View(statusWidth))
+	out := a.statusbar.View(statusWidth)
+	if railWidth > 0 {
+		railSpacer := lipgloss.NewStyle().
+			Width(railWidth).
+			Background(styles.RailBackground).
+			Render("")
+		out = lipgloss.JoinHorizontal(lipgloss.Center, railSpacer, out)
+	}
 	c.store(out, a.statusbar.Version(), statusWidth, 1, themeVer)
 	return out
 }
