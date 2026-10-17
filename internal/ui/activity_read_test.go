@@ -358,3 +358,61 @@ func TestActivityU_QueuedChangeSurvivesWorkspaceSwitch(t *testing.T) {
 		t.Errorf("queued change sent as %+v, want T1/k1 unread", c)
 	}
 }
+
+func unreadThreadReply(key string) core.ActivityItem {
+	return core.ActivityItem{Key: key, Type: "thread_v2", ChannelID: "C1", TS: "2.2", ThreadTS: "1.1", FeedTS: "2.2", IsUnread: true}
+}
+
+// Enter on an unread thread reply opens the thread and marks the item
+// read, as Slack's own Activity tab does.
+func TestActivityEnter_UnreadThreadOpensAndMarksRead(t *testing.T) {
+	a, calls := activityReadApp(t, nil, unreadThreadReply("k1"))
+
+	cmd := enterOnActivity(t, a)
+	if !a.threadVisible || a.threadPanel.ThreadTS() != "1.1" {
+		t.Errorf("Enter did not open thread 1.1 (visible %v, ts %q)", a.threadVisible, a.threadPanel.ThreadTS())
+	}
+	if selectedActivity(t, a).IsUnread || a.sidebar.ActivityUnreadCount() != 0 {
+		t.Errorf("Enter did not mark the thread item read (badge %d)", a.sidebar.ActivityUnreadCount())
+	}
+	deliveredMsgs[ActivityReadSetMsg](t, cmd)
+	if c := <-calls; c != (setReadCall{"T1", "k1", true}) {
+		t.Errorf("Enter asked Slack for %+v, want T1/k1 read", c)
+	}
+}
+
+// Enter on an unread channel message jumps to its channel and marks the
+// item read.
+func TestActivityEnter_UnreadChannelMessageJumpsAndMarksRead(t *testing.T) {
+	a, calls := activityReadApp(t, nil, unreadMention("k1"))
+
+	cmd := enterOnActivity(t, a)
+	if selectedActivity(t, a).IsUnread || a.sidebar.ActivityUnreadCount() != 0 {
+		t.Errorf("Enter did not mark the mention read (badge %d)", a.sidebar.ActivityUnreadCount())
+	}
+	if sel := deliveredMsgs[ChannelSelectedMsg](t, cmd)[0]; sel.ID != "C1" {
+		t.Errorf("Enter switched to %q, want C1", sel.ID)
+	}
+	deliveredMsgs[ActivityReadSetMsg](t, cmd)
+	if c := <-calls; c != (setReadCall{"T1", "k1", true}) {
+		t.Errorf("Enter asked Slack for %+v, want T1/k1 read", c)
+	}
+}
+
+// Enter on an item already read only opens it; it must not call Slack.
+func TestActivityEnter_ReadItemOpensWithoutRequest(t *testing.T) {
+	it := unreadMention("k1")
+	it.IsUnread = false
+	a, calls := activityReadApp(t, nil, it)
+
+	cmd := enterOnActivity(t, a)
+	if sel := deliveredMsgs[ChannelSelectedMsg](t, cmd)[0]; sel.ID != "C1" {
+		t.Errorf("Enter switched to %q, want C1", sel.ID)
+	}
+	go deliverFirst(cmd, make(chan ActivityReadSetMsg, 1))
+	select {
+	case c := <-calls:
+		t.Errorf("Enter on a read item asked Slack for %+v", c)
+	case <-time.After(300 * time.Millisecond):
+	}
+}
