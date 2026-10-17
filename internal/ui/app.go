@@ -287,6 +287,17 @@ type App struct {
 	// only.
 	activityReads map[string]*activityRead
 
+	// activityRefreshDelay is how long a live message that could have
+	// created an Activity item waits before the feed is refetched;
+	// activityRefreshPending is set while that refetch is armed, so a
+	// burst coalesces into one. activityPollInterval is the period of
+	// the background refetch; activityPollGen identifies the one live
+	// poll chain (see activity_refresh.go).
+	activityRefreshDelay   time.Duration
+	activityRefreshPending bool
+	activityPollInterval   time.Duration
+	activityPollGen        uint64
+
 	threadsDirtyDebounce time.Duration
 
 	// threadsListFetchScheduled is set while a threads-list refresh is
@@ -899,6 +910,8 @@ func NewApp() *App {
 		bootstrap:             newWorkspaceBootstrap(),
 		windowTitle:           "slk",
 		threadsDirtyDebounce:  defaultThreadsDirtyDebounce,
+		activityRefreshDelay:  defaultActivityRefreshDelay,
+		activityPollInterval:  defaultActivityPollInterval,
 		terminalFocused:       true,
 		inTmux:                os.Getenv("TMUX") != "",
 		markFlushDebounce:     defaultMarkFlushDebounce,
@@ -1068,6 +1081,7 @@ func (a *App) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		reduceReactions,
 		reduceThreads,
 		reduceActivity,
+		reduceActivityRefresh,
 		reduceFocus,
 		reduceSend,
 		reduceActionPrompt,
