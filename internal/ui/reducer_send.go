@@ -60,7 +60,7 @@ import (
 var reduceSend reducerFunc = func(a *App, msg tea.Msg) (tea.Cmd, bool) {
 	switch m := msg.(type) {
 	case NewMessageMsg:
-		return reduceNewMessage(a, m), true
+		return tea.Batch(reduceNewMessage(a, m), a.noteActivityCandidate(m)), true
 
 	case SendMessageMsg:
 		return reduceSendMessage(a, m), true

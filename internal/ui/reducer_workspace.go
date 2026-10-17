@@ -272,7 +272,7 @@ func reduceWorkspaceReady(a *App, m WorkspaceReadyMsg) tea.Cmd {
 		unreadOnly := a.activityView.UnreadOnly()
 		batch = append(batch, func() tea.Msg {
 			return activity.Fetch(team, activityFeedPageLimit, unreadOnly)
-		})
+		}, a.startActivityPoll())
 	}
 	// Initial threads-list fetch fires for every workspace as it
 	// becomes ready; the result is gated by ThreadsListLoadedMsg's
@@ -444,7 +444,7 @@ func reduceWorkspaceSwitched(a *App, m WorkspaceSwitchedMsg) tea.Cmd {
 	unreadOnly := a.activityView.UnreadOnly()
 	batch = append(batch, func() tea.Msg {
 		return activity.Fetch(team, activityFeedPageLimit, unreadOnly)
-	})
+	}, a.startActivityPoll())
 	// Must run after ResetPresence and a.activeTeamID above, so its
 	// UserDNDChangeMsg result isn't wiped or dropped as stale.
 	if m.RefreshPeerDND != nil {

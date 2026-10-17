@@ -173,6 +173,7 @@ var reduceActivity reducerFunc = func(a *App, msg tea.Msg) (tea.Cmd, bool) {
 			return nil, true
 		}
 		a.activityView.SetItems(m.Items)
+		a.reapplyActivityReads()
 		a.sidebar.SetActivityUnreadCount(a.activityView.UnreadCount())
 		// activity.feed returns refs only. Kick a second fetch to hydrate
 		// the message bodies (mention text, reply, reacted-to message, DM)

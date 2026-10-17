@@ -86,8 +86,10 @@ See [[Terminal Compatibility|Terminal-Compatibility]] for which protocol your te
   anything else jumps to the message in its channel
 - `u` toggles unread-only (filtered by Slack, not locally)
 - Shows the 50 most recent items. The sidebar badge counts the unread ones;
-  it refreshes when the workspace connects, when you switch workspaces, and
-  whenever you open the view
+  it refreshes when the workspace connects, when you switch workspaces,
+  whenever you open the view, about 2 seconds after a thread reply, a DM or
+  a mention of you arrives (a burst costs one refresh), and every 60 seconds
+  in the background. A refresh keeps your cursor on the item it was on
 
 ## Reactions
 
