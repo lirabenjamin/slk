@@ -36,6 +36,7 @@
 ## Tables
 
 - Slack `table` blocks render as aligned columns with a header rule, honouring each column's left/center/right alignment, in their place within the message. Bots that post Markdown tables (Slack turns them into `table` blocks) show the full message, including the text after the table
+
 ## File attachments
 
 - `d` downloads the selected message's file to `download_dir` and opens it in the OS default app
