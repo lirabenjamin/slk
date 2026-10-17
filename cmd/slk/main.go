@@ -581,6 +581,7 @@ func run() error {
 		TimestampFormat:  tsFormat,
 		TypingIndicators: cfg.Animations.TypingIndicators,
 		StaleAfter:       time.Duration(cfg.Sidebar.HideInactiveAfterDays) * 24 * time.Hour,
+		SidebarSort:      cfg.Sidebar.Sort,
 		MouseWheelLines:  cfg.Appearance.MouseWheelLines,
 		ColoredUsernames: cfg.Appearance.ColoredUsernames,
 		ThemeOverrides:   cfg.Theme,
@@ -668,6 +669,10 @@ func run() error {
 		}
 	}
 	app.SetSettingsService(core.NewSettingsService(saveTheme, saveSidebarWidth))
+
+	// Manual sidebar order (alt+j / alt+k), persisted outside config.toml.
+	orderStore := loadChannelOrderStore(filepath.Join(xdgData(), channelOrderFile))
+	app.SetChannelOrderService(core.NewChannelOrderService(orderStore.Load, orderStore.Save))
 
 	// Wire presence/DND status setter. Resolves the active team ID
 	// through the router at invocation so the closure always targets

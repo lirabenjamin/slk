@@ -7,6 +7,9 @@
 | `Tab` / `Shift+Tab` | Normal | Cycle focus |
 | `Enter` | Normal (sidebar) | Open selected channel, or toggle a section header |
 | `Space` | Normal (sidebar) | Toggle the selected section header (collapse/expand) |
+| `Alt+k` / `Alt+Up` | Normal (sidebar) | Move the selected channel up within its section (saved across restarts) |
+| `Alt+j` / `Alt+Down` | Normal (sidebar) | Move the selected channel down within its section (saved across restarts) |
+| `:resetorder` | Normal | Clear the manual sidebar order for the active workspace |
 | `Enter` | Normal (message) | Open thread |
 | `i` | Normal | Enter insert mode |
 | `Esc` | Insert / Command | Return to normal mode |

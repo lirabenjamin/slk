@@ -196,6 +196,12 @@ func handleNormalMode(a *App, msg tea.KeyMsg) tea.Cmd {
 			a.settings.SaveSidebarWidth(a.sidebar.Width())
 		}
 
+	case key.Matches(msg, a.keys.SidebarMoveUp) && a.focusedPanel == PanelSidebar:
+		a.moveSidebarChannel(-1)
+
+	case key.Matches(msg, a.keys.SidebarMoveDown) && a.focusedPanel == PanelSidebar:
+		a.moveSidebarChannel(1)
+
 	case key.Matches(msg, a.keys.ToggleThread):
 		a.ToggleThread()
 

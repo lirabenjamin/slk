@@ -179,6 +179,12 @@ type Sidebar struct {
 	// hidden regardless of this setting.
 	HideInactiveAfterDays int `toml:"hide_inactive_after_days"`
 	Width                 int `toml:"width"`
+	// Sort is the baseline channel order within each sidebar section:
+	// "slack" (default; the order Slack returns) or "alpha"
+	// (case-insensitive by name, leading '#' ignored). Config ":N"
+	// suffixes and the in-app manual order (alt+j / alt+k) take
+	// precedence over it.
+	Sort string `toml:"sort"`
 }
 
 // Marks holds preferences for vim-style marks.

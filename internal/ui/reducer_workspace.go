@@ -222,6 +222,7 @@ func reduceWorkspaceReady(a *App, m WorkspaceReadyMsg) tea.Cmd {
 			a.sidebar.SetWidth(m.SidebarWidth)
 		}
 		a.sidebar.SetSectionsProvider(m.SectionsProvider)
+		a.loadChannelOrder(m.TeamID)
 		a.SetChannels(m.Channels)
 		a.channelFinder.SetItems(m.FinderItems)
 		// SetExternalUsers re-pushes user-names; calling
@@ -379,6 +380,7 @@ func reduceWorkspaceSwitched(a *App, m WorkspaceSwitchedMsg) tea.Cmd {
 	// by a stale peer from the workspace we're leaving. The new
 	// workspace's own presence_change events repopulate it.
 	a.sidebar.ResetPresence()
+	a.loadChannelOrder(m.TeamID)
 	a.SetChannels(m.Channels)
 	a.channelFinder.SetItems(m.FinderItems)
 	// SetExternalUsers re-pushes user-names; calling SetUserNames

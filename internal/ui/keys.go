@@ -78,6 +78,11 @@ type KeyMap struct {
 	WinOnly             key.Binding
 	ToggleBroadcast     key.Binding
 	OpenInEditor        key.Binding
+
+	// Manual sidebar order (sidebar focus only); see sidebar.MoveSelected.
+	SidebarMoveUp     key.Binding
+	SidebarMoveDown   key.Binding
+	SidebarOrderReset key.Binding
 }
 
 func DefaultKeyMap() KeyMap {
@@ -175,5 +180,9 @@ func DefaultKeyMap() KeyMap {
 		ToggleBroadcast: key.NewBinding(key.WithKeys("ctrl+o"), key.WithHelp("ctrl+o / alt+enter", "also send reply to channel")),
 		// Shadows the textarea's own ctrl+e (LineEnd); "End" still works.
 		OpenInEditor: key.NewBinding(key.WithKeys("ctrl+e"), key.WithHelp("ctrl+e", "edit message in $EDITOR")),
+
+		SidebarMoveUp:     key.NewBinding(key.WithKeys("alt+k", "alt+up"), key.WithHelp("alt+k/alt+up", "move channel up in sidebar")),
+		SidebarMoveDown:   key.NewBinding(key.WithKeys("alt+j", "alt+down"), key.WithHelp("alt+j/alt+down", "move channel down in sidebar")),
+		SidebarOrderReset: key.NewBinding(key.WithHelp(":resetorder", "reset manual sidebar order")),
 	}
 }

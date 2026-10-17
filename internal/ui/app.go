@@ -580,6 +580,9 @@ type App struct {
 	// settings persists the theme choice and sidebar width. Nil until wired.
 	settings       core.SettingsService
 	themeOverrides core.Theme
+	// channelOrder persists the manual sidebar order (alt+j/alt+k).
+	// Nil until wired.
+	channelOrder core.ChannelOrderService
 	// pendingTheme is the theme a cycle (alt+y / alt+shift+y) applied
 	// but has not saved yet, with its workspace. themeSaveGen counts
 	// cycle presses, so a save tick from an earlier press can tell that
@@ -3398,6 +3401,48 @@ func (a *App) SetMouseWheelLines(n int) {
 // before a channel is hidden; pass 0 to disable.
 func (a *App) SetSidebarStaleThreshold(d time.Duration) {
 	a.sidebar.SetStaleThreshold(d)
+}
+
+// SetSidebarSort sets the sidebar's within-section baseline order
+// ("alpha" or "slack"; see sidebar.SetSortMode).
+func (a *App) SetSidebarSort(mode string) {
+	a.sidebar.SetSortMode(mode)
+}
+
+// SetChannelOrderService wires persistence of the manual sidebar order.
+func (a *App) SetChannelOrderService(s core.ChannelOrderService) {
+	a.channelOrder = s
+}
+
+// loadChannelOrder installs teamID's saved manual sidebar order (or
+// clears it). Called on workspace ready/switch before SetChannels.
+func (a *App) loadChannelOrder(teamID string) {
+	if a.channelOrder == nil {
+		a.sidebar.SetCustomOrder(nil)
+		return
+	}
+	a.sidebar.SetCustomOrder(a.channelOrder.Load(teamID))
+}
+
+// moveSidebarChannel moves the selected sidebar channel one row
+// (dir -1 up, +1 down) and persists the new order for the active
+// workspace. No-op at a section edge or off a channel row.
+func (a *App) moveSidebarChannel(dir int) {
+	if !a.sidebar.MoveSelected(dir) {
+		return
+	}
+	if a.channelOrder != nil {
+		a.channelOrder.Save(a.activeTeamID, a.sidebar.CustomOrder())
+	}
+}
+
+// resetSidebarOrder drops the active workspace's manual sidebar order,
+// returning every section to its baseline (sidebar sort) order.
+func (a *App) resetSidebarOrder() {
+	a.sidebar.SetCustomOrder(nil)
+	if a.channelOrder != nil {
+		a.channelOrder.Save(a.activeTeamID, nil)
+	}
 }
 
 // renderTypingLine returns the styled typing indicator for the current
