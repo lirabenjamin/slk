@@ -133,6 +133,41 @@ func (a *App) activateUnopenableActivity(it core.ActivityItem) tea.Cmd {
 	return tea.Batch(a.setActivityItemRead(it, true), toast)
 }
 
+// openActivityItem opens the conversation an Activity item points at: a
+// thread reply in the thread panel, anything else at its message in the
+// channel.
+func (a *App) openActivityItem(it core.ActivityItem) tea.Cmd {
+	// Thread target: open the thread panel directly, reusing the
+	// permalink helper (builds the parent from the pane buffer or
+	// thread cache, else a stub the replies-loaded handler
+	// backfills). The Activity view stays visible behind the
+	// thread panel, mirroring the Threads view.
+	if it.ThreadTS != "" {
+		return a.openThreadForPermalink(it.ChannelID, it.ThreadTS)
+	}
+	// Channel message target: reuse the in-app permalink-jump
+	// machinery. Set the pending nav so the ChannelSelectedMsg /
+	// MessagesLoadedMsg arms select (or FetchAround) the target ts,
+	// then switch to the channel.
+	if it.TS != "" {
+		a.pendingLinkNav = &pendingLinkNav{Location: Location{
+			TeamID:    ids.TeamID(a.activeTeamID),
+			ChannelID: ids.ChannelID(it.ChannelID),
+			MessageTS: ids.MessageTS(it.TS),
+		}}
+	}
+	name, chType, _ := a.channels.Lookup(ids.ChannelID(it.ChannelID))
+	// Already viewing the channel: the loaded buffer is as good as
+	// it gets, so complete the jump authoritatively right now.
+	if it.ChannelID == a.activeChannelID && a.pendingLinkNav != nil {
+		return a.completePendingLinkNav(a.activeChannelID, true)
+	}
+	id := it.ChannelID
+	return func() tea.Msg {
+		return ChannelSelectedMsg{ID: id, Name: name, Type: chType}
+	}
+}
+
 var reduceActivity reducerFunc = func(a *App, msg tea.Msg) (tea.Cmd, bool) {
 	switch m := msg.(type) {
 	case ActivityViewActivatedMsg:
@@ -235,35 +270,13 @@ var reduceActivity reducerFunc = func(a *App, msg tea.Msg) (tea.Cmd, bool) {
 		if it.ChannelID == "" {
 			return a.activateUnopenableActivity(it), true
 		}
-		// Thread target: open the thread panel directly, reusing the
-		// permalink helper (builds the parent from the pane buffer or
-		// thread cache, else a stub the replies-loaded handler
-		// backfills). The Activity view stays visible behind the
-		// thread panel, mirroring the Threads view.
-		if it.ThreadTS != "" {
-			return a.openThreadForPermalink(it.ChannelID, it.ThreadTS), true
+		// Opening an unread item acknowledges it, as in Slack: mark it
+		// read alongside the open.
+		var read tea.Cmd
+		if it.IsUnread {
+			read = a.setActivityItemRead(it, true)
 		}
-		// Channel message target: reuse the in-app permalink-jump
-		// machinery. Set the pending nav so the ChannelSelectedMsg /
-		// MessagesLoadedMsg arms select (or FetchAround) the target ts,
-		// then switch to the channel.
-		if it.TS != "" {
-			a.pendingLinkNav = &pendingLinkNav{Location: Location{
-				TeamID:    ids.TeamID(a.activeTeamID),
-				ChannelID: ids.ChannelID(it.ChannelID),
-				MessageTS: ids.MessageTS(it.TS),
-			}}
-		}
-		name, chType, _ := a.channels.Lookup(ids.ChannelID(it.ChannelID))
-		// Already viewing the channel: the loaded buffer is as good as
-		// it gets, so complete the jump authoritatively right now.
-		if it.ChannelID == a.activeChannelID && a.pendingLinkNav != nil {
-			return a.completePendingLinkNav(a.activeChannelID, true), true
-		}
-		id := it.ChannelID
-		return func() tea.Msg {
-			return ChannelSelectedMsg{ID: id, Name: name, Type: chType}
-		}, true
+		return tea.Batch(read, a.openActivityItem(it)), true
 	}
 	return nil, false
 }

@@ -82,8 +82,9 @@ See [[Terminal Compatibility|Terminal-Compatibility]] for which protocol your te
   over the message itself — rendered like the message pane, with emoji,
   mentions and channel links. Reactions lead with the emoji; DMs are headed
   by the other person, and your own latest message reads `You: …`
-- `Enter` opens the item: a thread reply opens the thread in the side panel,
-  anything else jumps to the message in its channel
+- `Enter` opens the item and marks it read: a thread reply opens the thread
+  in the side panel, anything else jumps to the message in its channel
+- `U` toggles the selected item read/unread
 - `u` toggles unread-only (filtered by Slack, not locally)
 - Shows the 50 most recent items. The sidebar badge counts the unread ones;
   it refreshes when the workspace connects, when you switch workspaces, and
