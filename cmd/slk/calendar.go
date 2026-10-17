@@ -33,7 +33,7 @@ import (
 )
 
 // calendarRefetch is how often the loop asks the source again.
-const calendarRefetch = 5 * time.Minute
+const calendarRefetch = 2 * time.Minute
 
 // calendarFetchTimeout bounds one fetch. The first EventKit fetch also
 // compiles the helper, which takes tens of seconds.
