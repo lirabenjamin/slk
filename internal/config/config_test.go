@@ -829,6 +829,38 @@ team_id = "T03QQQRRR"
 	}
 }
 
+// TestLoadConfig_HideWorkspaceRail covers [general].hide_workspace_rail:
+// default false (unset key and Default()), and an explicit true parses.
+func TestLoadConfig_HideWorkspaceRail(t *testing.T) {
+	if Default().General.HideWorkspaceRail {
+		t.Error("Default() hide_workspace_rail = true, want false")
+	}
+
+	dir := t.TempDir()
+	load := func(name, body string) Config {
+		t.Helper()
+		path := filepath.Join(dir, name)
+		if err := os.WriteFile(path, []byte(body), 0644); err != nil {
+			t.Fatal(err)
+		}
+		cfg, err := Load(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return cfg
+	}
+
+	if cfg := load("unset.toml", "[general]\ndefault_workspace = \"work\"\n"); cfg.General.HideWorkspaceRail {
+		t.Error("missing key: hide_workspace_rail = true, want false")
+	}
+	if cfg := load("true.toml", "[general]\nhide_workspace_rail = true\n"); !cfg.General.HideWorkspaceRail {
+		t.Error("hide_workspace_rail = true parsed as false")
+	}
+	if cfg := load("false.toml", "[general]\nhide_workspace_rail = false\n"); cfg.General.HideWorkspaceRail {
+		t.Error("hide_workspace_rail = false parsed as true")
+	}
+}
+
 func TestEffectiveUseSlackSections_DefaultTrue(t *testing.T) {
 	cfg := Config{}
 	if !cfg.EffectiveUseSlackSections("T1") {

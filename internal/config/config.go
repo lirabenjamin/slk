@@ -81,6 +81,11 @@ type General struct {
 	// is expanded against the user's home directory at load time;
 	// other paths (absolute or relative) are used as-is.
 	DownloadDir string `toml:"download_dir"`
+	// HideWorkspaceRail starts slk with the workspace rail (the strip of
+	// workspace tiles on the far left) hidden, giving its columns to the
+	// sidebar and messages. Default false. W (Normal mode) toggles it at runtime;
+	// the toggle is not written back to the config.
+	HideWorkspaceRail bool `toml:"hide_workspace_rail"`
 }
 
 type Appearance struct {
