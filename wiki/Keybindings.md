@@ -52,6 +52,14 @@
 | `y` | Normal (message) | Copy message text |
 | `Y` / `C` | Normal (message) | Copy message permalink |
 | `F` | Normal (message / thread) | Forward selected message using the channel finder; Enter sends, Esc cancels |
+| `d` | Normal (message) | Download the file attachment to `download_dir` and open it (picker when there are several) |
+| `p` | Normal (message) | Preview the file attachment without saving it to `download_dir`: text and Markdown in a scrollable overlay, PDF and HTML in the OS default viewer (picker when there are several; image-only messages open the image preview) |
+| `j` / `k` / `↓` / `↑` | File preview | Scroll one line |
+| `PgDn` / `Space` · `PgUp` / `b` | File preview | Scroll one page |
+| `Ctrl+d` / `Ctrl+u` | File preview | Scroll half a page |
+| `gg` / `Home` · `G` / `End` | File preview | Jump to top / bottom |
+| `e` | File preview | Edit the file in `$VISUAL` / `$EDITOR` (as `Ctrl+E`); if it changed, confirm to post the edited copy to the message's thread as a new attachment (the original stays) |
+| `Esc` / `q` | File preview | Close and return to the same message |
 | `O` / `v` | Normal (message) | Open full-screen image preview |
 | `Esc` / `q` | Preview | Close preview |
 | `Enter` | Preview | Open in system image viewer |

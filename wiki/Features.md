@@ -37,6 +37,14 @@
 
 - Slack `table` blocks render as aligned columns with a header rule, honouring each column's left/center/right alignment, in their place within the message. Bots that post Markdown tables (Slack turns them into `table` blocks) show the full message, including the text after the table
 
+## File attachments
+
+- `d` downloads the selected message's file to `download_dir` and opens it in the OS default app
+- `p` previews it without touching `download_dir`: text and Markdown files (`.txt`, `.md`, `.json`, `.csv`, source code, …) open in a scrollable overlay with light Markdown styling (headings, quotes, fenced code); PDF and HTML open in the OS default viewer
+- Previews are fetched into `~/.cache/slk/previews/<file ID>/` (`$XDG_CACHE_HOME/slk/previews/` when set) and reused on the next `p`; the overlay shows the first 1 MiB and skips files over 20 MB or with binary content
+- `e` in the overlay edits the file in your external editor; if you changed it, slk asks to post the edited copy to the message's thread under the same name. Slack can't edit a posted file in place, so the original stays and the new upload becomes the latest version. Files over 1 MiB (shown truncated) can't be edited this way
+- Closing the overlay returns to the same message, pane and scroll position
+
 ## Images
 
 - Inline image attachments render automatically in the messages pane: kitty graphics protocol on capable terminals (kitty, ghostty, recent WezTerm), sixel on foot/mlterm and on any terminal that advertises sixel in its DA1 reply (xterm with sixel support, DomTerm, toyterm, …), half-block (`▀`) fallback everywhere else

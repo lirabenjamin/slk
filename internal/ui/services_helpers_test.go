@@ -123,6 +123,7 @@ func (a *App) setChannelMembershipFetcherForTest(fn func(channelID ids.ChannelID
 // were given, so helpers for sibling methods don't drop each other.
 type wiring struct {
 	upload           func(channelID, threadTS, caption string, attachments []core.PendingAttachment) core.Cmd
+	preview          func(ctx context.Context, req core.PreviewRequest) (core.PreviewFile, error)
 	desktop          core.DesktopServiceFuncs
 	saveTheme        func(teamID, name string, scope core.ThemeScope)
 	saveSidebarWidth func(width int)
@@ -162,7 +163,14 @@ func (a *App) setUploaderForTest(fn func(channelID, threadTS, caption string, at
 			return coreCmd(fn(channelID, threadTS, caption, attachments))
 		}
 	})
-	a.SetFileService(core.NewFileService(w.upload, nil))
+	a.SetFileService(core.NewFileService(w.upload, nil, w.preview))
+}
+
+// setPreviewerForTest fakes FileService.Preview (the `p` key's fetch
+// into the preview cache). It composes with setUploaderForTest.
+func (a *App) setPreviewerForTest(fn func(ctx context.Context, req core.PreviewRequest) (core.PreviewFile, error)) {
+	w := rewire(a, func(w *wiring) { w.preview = fn })
+	a.SetFileService(core.NewFileService(w.upload, nil, w.preview))
 }
 
 func (a *App) setDesktopForTest(change func(d *core.DesktopServiceFuncs)) {

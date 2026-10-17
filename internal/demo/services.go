@@ -193,6 +193,9 @@ func (d *Demo) services() services {
 				return func() core.Msg { return ui.UploadResultMsg{Err: errUnavailable} }
 			},
 			func(context.Context, string, string) (string, error) { return "", errUnavailable },
+			func(context.Context, core.PreviewRequest) (core.PreviewFile, error) {
+				return core.PreviewFile{}, errUnavailable
+			},
 		),
 	}
 }

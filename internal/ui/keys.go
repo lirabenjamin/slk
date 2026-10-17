@@ -43,6 +43,7 @@ type KeyMap struct {
 	OpenPreview         key.Binding
 	OpenLink            key.Binding
 	DownloadFile        key.Binding
+	PreviewFile         key.Binding
 	MarkUnread          key.Binding
 	MarkSet             key.Binding
 	JumpMark            key.Binding
@@ -120,6 +121,7 @@ func DefaultKeyMap() KeyMap {
 		OpenPreview:     key.NewBinding(key.WithKeys("O", "v"), key.WithHelp("O/v", "open image preview")),
 		OpenLink:        key.NewBinding(key.WithKeys("o"), key.WithHelp("o", "open link in message")),
 		DownloadFile:    key.NewBinding(key.WithKeys("d"), key.WithHelp("d", "download file in message")),
+		PreviewFile:     key.NewBinding(key.WithKeys("p"), key.WithHelp("p", "preview file in message (text/md inline, pdf/html in viewer)")),
 		MarkUnread:      key.NewBinding(key.WithKeys("U"), key.WithHelp("U", "mark unread")),
 		MarkSet:         key.NewBinding(key.WithKeys("m"), key.WithHelp("m", "set mark")),
 		JumpMark:        key.NewBinding(key.WithKeys("'", "`"), key.WithHelp("'/`", "jump to mark")),
