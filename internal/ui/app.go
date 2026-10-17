@@ -144,6 +144,12 @@ type App struct {
 	focusedPanel   Panel
 	sidebarVisible bool
 	threadVisible  bool
+	// railHidden collapses the workspace rail to 0 columns. Set from
+	// [general].hide_workspace_rail at startup and flipped by
+	// ToggleWorkspaceRail (ctrl+g). The rail model keeps tracking the
+	// workspaces either way, so the 1-9 keys and the workspace finder
+	// work unchanged while it is hidden.
+	railHidden bool
 	// threadCloseAfterUpload records a close that CloseThread refused
 	// while an upload was in flight (the open thread's parent was
 	// deleted). The UploadResultMsg arm runs it once the upload ends.
@@ -1025,7 +1031,7 @@ func (a *App) threadDrawnAlone() bool {
 		return false
 	}
 	var scratch panelLayout
-	frame := scratch.Compute(a.width, a.height, a.workspaceRail.Width(), a.sidebar.Width(),
+	frame := scratch.Compute(a.width, a.height, a.railWidth(), a.sidebar.Width(),
 		a.sidebarVisible, a.threadVisible, a.threadInFront())
 	return frame.MsgWidth == 0
 }
@@ -1034,7 +1040,7 @@ func (a *App) threadDrawnAlone() bool {
 // stores the hit-test bands. The one place View's layout inputs are
 // assembled; tests call it instead of repeating Compute's arguments.
 func (a *App) computeFrame() panelLayoutFrame {
-	return a.layout.Compute(a.width, a.height, a.workspaceRail.Width(), a.sidebar.Width(),
+	return a.layout.Compute(a.width, a.height, a.railWidth(), a.sidebar.Width(),
 		a.sidebarVisible, a.threadVisible, a.threadInFront())
 }
 
@@ -2262,6 +2268,32 @@ func (a *App) ToggleSidebar() {
 	}
 }
 
+// ToggleWorkspaceRail shows or hides the workspace rail. Hiding it
+// hands its columns to the sidebar and messages panes; no pane is
+// focusable on the rail, so focus never needs to move.
+func (a *App) ToggleWorkspaceRail() {
+	a.clearSelections()
+	a.railHidden = !a.railHidden
+}
+
+// SetWorkspaceRailHidden sets the rail's startup visibility from
+// [general].hide_workspace_rail.
+func (a *App) SetWorkspaceRailHidden(hidden bool) {
+	a.railHidden = hidden
+}
+
+// railWidth is the rail's on-screen width for this frame: the rail
+// model's fixed width while shown, 0 while hidden. Every layout input
+// reads this rather than workspaceRail.Width() so a hidden rail
+// collapses the rendered panel, the status-row spacer and the mouse
+// hit-test bands together.
+func (a *App) railWidth() int {
+	if a.railHidden {
+		return 0
+	}
+	return a.workspaceRail.Width()
+}
+
 func (a *App) ToggleThread() {
 	a.clearSelections()
 	if a.threadVisible {
@@ -3458,7 +3490,9 @@ func (a *App) View() tea.View {
 	previewActive := a.preview.Active()
 
 	var panels []string
-	panels = append(panels, a.renderRail(frame.RailWidth, frame.ContentHeight, themeVer))
+	if frame.RailWidth > 0 {
+		panels = append(panels, a.renderRail(frame.RailWidth, frame.ContentHeight, themeVer))
+	}
 	if a.sidebarVisible {
 		panels = append(panels, a.renderSidebar(frame.SidebarWidth, frame.SidebarBorder, frame.ContentHeight, themeVer))
 	}

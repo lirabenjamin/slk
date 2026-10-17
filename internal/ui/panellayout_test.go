@@ -103,3 +103,44 @@ func TestPanelLayoutCompute_Sweep(t *testing.T) {
 		}
 	}
 }
+
+// TestPanelLayoutCompute_RailHidden covers railWidth 0 (the rail hidden
+// by hide_workspace_rail or ctrl+g): the six columns go to the content
+// panes, the sidebar band starts at column 0, and no x falls in the
+// rail band.
+func TestPanelLayoutCompute_RailHidden(t *testing.T) {
+	for _, sidebar := range []bool{true, false} {
+		t.Run(fmt.Sprintf("sidebar %v", sidebar), func(t *testing.T) {
+			shown := newPanelLayout()
+			fs := shown.Compute(120, 30, testRailW, testSidebarW, sidebar, false, false)
+			hidden := newPanelLayout()
+			fh := hidden.Compute(120, 30, 0, testSidebarW, sidebar, false, false)
+
+			if fh.RailWidth != 0 || hidden.RailWidth() != 0 {
+				t.Fatalf("RailWidth = %d / band %d, want 0", fh.RailWidth, hidden.RailWidth())
+			}
+			if fh.SidebarWidth != fs.SidebarWidth {
+				t.Errorf("SidebarWidth = %d, want %d (unchanged)", fh.SidebarWidth, fs.SidebarWidth)
+			}
+			if fh.MsgWidth != fs.MsgWidth+testRailW {
+				t.Errorf("MsgWidth = %d, want %d (the rail's columns handed over)", fh.MsgWidth, fs.MsgWidth+testRailW)
+			}
+			if hidden.sidebarEnd != shown.sidebarEnd-testRailW || hidden.threadEnd != 120 {
+				t.Errorf("bands sidebar %d / thread %d, want %d / 120",
+					hidden.sidebarEnd, hidden.threadEnd, shown.sidebarEnd-testRailW)
+			}
+
+			// Column 0 is the sidebar when shown, else the messages pane.
+			want := PanelMessages
+			if sidebar {
+				want = PanelSidebar
+			}
+			if p, _, _, _ := hidden.PanelAt(0, 5, 30, sidebar, false); p != want {
+				t.Errorf("PanelAt(0, 5) = %v, want %v", p, want)
+			}
+			if p, _, _, _ := shown.PanelAt(0, 5, 30, sidebar, false); p != PanelWorkspace {
+				t.Errorf("rail shown: PanelAt(0, 5) = %v, want PanelWorkspace", p)
+			}
+		})
+	}
+}
