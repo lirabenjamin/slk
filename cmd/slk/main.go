@@ -1549,6 +1549,14 @@ func run() error {
 		p.Send(messages.AvatarReadyMsg{UserID: userID})
 	})
 
+	// The read-only calendar indicator: its own goroutine fetches and
+	// re-picks, so the UI only ever receives ui.CalendarMsg.
+	if src := newCalendarSource(cfg.Calendar, cacheDir); src != nil {
+		go runCalendar(ctx, src, p.Send)
+	} else if cfg.Calendar.Enabled {
+		debuglog.General("[calendar] enabled, but no command is set and %s has no built-in source", runtime.GOOS)
+	}
+
 	// Launch workspace connections in background goroutines
 	// Results are sent to the TUI via p.Send()
 	for _, ot := range orderedTokens {

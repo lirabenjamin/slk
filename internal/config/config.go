@@ -22,6 +22,7 @@ type Config struct {
 	Sidebar       Sidebar               `toml:"sidebar"`
 	Compose       Compose               `toml:"compose"`
 	Marks         Marks                 `toml:"marks"`
+	Calendar      Calendar              `toml:"calendar"`
 	Sections      map[string]SectionDef `toml:"sections"`
 	Theme         Theme                 `toml:"theme"`
 	Workspaces    map[string]Workspace  `toml:"workspaces"`
@@ -143,6 +144,22 @@ type Notifications struct {
 	//   $SLK_WORKSPACE     active workspace name
 	//   $SLK_TITLE         the window-title string, e.g. "slk SW (3) +1"
 	StatusCommand string `toml:"status_command"`
+}
+
+// Calendar configures the read-only calendar indicator at the right of
+// the status bar ("Now: Lab mtg (–2:30p) · Next: 3:00p 1:1"). slk only
+// reads the calendar; it never creates, edits or answers events.
+type Calendar struct {
+	Enabled bool `toml:"enabled"`
+	// Calendars limits the built-in macOS source (EventKit, i.e. the
+	// accounts in Calendar.app) to calendars whose title or account name
+	// matches one of these, e.g. ["blira@sas.upenn.edu"]. Empty reads all.
+	Calendars []string `toml:"calendars"`
+	// Command, when set, replaces the built-in source. It runs via `sh -c`
+	// with $SLK_CAL_FROM and $SLK_CAL_TO (RFC 3339) set and must print a
+	// JSON array of {"title", "start", "end", "all_day", "declined"}, the
+	// times in RFC 3339.
+	Command string `toml:"command"`
 }
 
 type CacheConfig struct {

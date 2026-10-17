@@ -7,6 +7,9 @@ import (
 	"time"
 
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
+
+	"github.com/gammons/slk/internal/calendar"
 )
 
 // testMode is a simple fmt.Stringer for testing without importing ui (avoids circular import).
@@ -338,4 +341,48 @@ func stripANSI(s string) string {
 		b.WriteByte(c)
 	}
 	return b.String()
+}
+
+func TestStatusBarCalendarSegment(t *testing.T) {
+	now := time.Date(2026, 10, 16, 14, 10, 0, 0, time.Local)
+	lab := calendar.Event{Title: "Lab mtg", Start: now.Add(-10 * time.Minute), End: now.Add(20 * time.Minute)}
+	next := calendar.Event{Title: "Angela/Lyle 1:1", Start: now.Add(50 * time.Minute), End: now.Add(80 * time.Minute)}
+	m := New()
+	m.SetChannel("general")
+	m.SetWorkspace("Acme Corp")
+	m.SetConnectionState(StateConnected)
+
+	v0 := m.Version()
+	m.SetCalendar(&lab, &next, now, false)
+	if m.Version() == v0 {
+		t.Error("SetCalendar did not bump the version")
+	}
+	v1 := m.Version()
+	m.SetCalendar(&lab, &next, now.Add(time.Minute), false)
+	if m.Version() != v1 {
+		t.Error("an unchanged pair bumped the version")
+	}
+
+	wide := ansi.Strip(m.View(140))
+	if !strings.Contains(wide, "Now: Lab mtg (–2:30p) · Next: 3:00p Angela/Lyle 1:1") {
+		t.Errorf("wide bar lacks the calendar segment: %q", wide)
+	}
+	// Below ~50 columns the bar overflows with or without the calendar.
+	for _, w := range []int{140, 80, 60} {
+		if got := lipgloss.Width(m.View(w)); got != w {
+			t.Errorf("View(%d) is %d wide", w, got)
+		}
+	}
+	if narrow := ansi.Strip(m.View(40)); strings.Contains(narrow, "Now:") {
+		t.Errorf("narrow bar kept the calendar: %q", narrow)
+	}
+
+	m.SetCalendar(nil, nil, now, true)
+	if v := ansi.Strip(m.View(100)); !strings.Contains(v, "cal: unavailable") {
+		t.Errorf("unavailable not shown: %q", v)
+	}
+	m.SetCalendar(nil, nil, now, false)
+	if v := ansi.Strip(m.View(100)); strings.Contains(v, "cal:") || strings.Contains(v, "Next:") {
+		t.Errorf("empty calendar still shown: %q", v)
+	}
 }

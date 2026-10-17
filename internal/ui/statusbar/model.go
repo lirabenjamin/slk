@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"charm.land/lipgloss/v2"
+	"github.com/gammons/slk/internal/calendar"
 	"github.com/gammons/slk/internal/ui/styles"
 )
 
@@ -36,6 +37,7 @@ type Model struct {
 	helpHint    string    // muted text rendered in the gap area; empty disables
 	commandLine string    // "" == inactive; otherwise the :prompt shown in place of channel/workspace
 	search      string    // search segment ("/query  3/17" indicator / live prompt); "" hides
+	cal         calendarSegment
 	version     int64
 }
 
@@ -162,6 +164,43 @@ func (m *Model) SetSearch(s string) {
 		m.search = s
 		m.dirty()
 	}
+}
+
+// calendarSegment is the read-only calendar indicator's state. The zero
+// value hides the segment.
+type calendarSegment struct {
+	current, next *calendar.Event
+	now           time.Time // the clock the pair was picked at; decides "Next: Fri …"
+	unavailable   bool      // the source failed with nothing cached: a dim "cal: unavailable"
+}
+
+// SetCalendar sets the calendar segment, the first of the right-hand
+// pills: the event on now and the next one, picked at now (see
+// calendar.Pick). unavailable shows a dim "cal: unavailable" instead.
+// Nil events with unavailable false hide the segment. The text is
+// shortened to the room the other segments leave, and dropped when
+// there is none.
+func (m *Model) SetCalendar(current, next *calendar.Event, now time.Time, unavailable bool) {
+	c := calendarSegment{current: current, next: next, now: now, unavailable: unavailable}
+	if sameEvent(m.cal.current, c.current) && sameEvent(m.cal.next, c.next) &&
+		m.cal.unavailable == c.unavailable && sameDate(m.cal.now, c.now) {
+		return
+	}
+	m.cal = c
+	m.dirty()
+}
+
+func sameEvent(a, b *calendar.Event) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return a.Title == b.Title && a.Start.Equal(b.Start) && a.End.Equal(b.End)
+}
+
+func sameDate(a, b time.Time) bool {
+	ay, am, ad := a.Date()
+	by, bm, bd := b.Date()
+	return ay == by && am == bm && ad == bd
 }
 
 // SetHelpHint sets a muted hint string rendered in the unused space between
@@ -310,6 +349,36 @@ func (m Model) View(width int) string {
 	sep := lipgloss.NewStyle().Background(styles.SurfaceDark).Render(" ")
 	trailing := lipgloss.NewStyle().Background(styles.SurfaceDark).Render("  ")
 
+	// Right-align so the rightmost segment ends at column (width-1),
+	// matching the inner right edge of the message-pane / thread-pane
+	// compose box (which ends 1 column before the screen edge -- the
+	// rightmost panel's right border occupies that last column on
+	// content rows above). Without this gap, the connection indicator
+	// overhangs visually past the compose box.
+	const rightGutter = 1
+
+	// The calendar pill goes first on the right and gets whatever room
+	// the other segments leave, less a 2-column gap and its padding.
+	if m.cal.unavailable || m.cal.current != nil || m.cal.next != nil {
+		others := 2 // trailing
+		for _, p := range rightParts {
+			others += lipgloss.Width(p) + 1 // + sep
+		}
+		const calPadding = 2
+		room := width - rightGutter - lipgloss.Width(left) - others - calPadding - 2
+		text := "cal: unavailable"
+		if !m.cal.unavailable {
+			text = calendar.Format(m.cal.current, m.cal.next, m.cal.now, room)
+		}
+		if text != "" && lipgloss.Width(text) <= room {
+			calStyle := lipgloss.NewStyle().Foreground(styles.TextPrimary).Background(styles.SurfaceDark)
+			if m.cal.unavailable {
+				calStyle = lipgloss.NewStyle().Foreground(styles.TextMuted).Background(styles.SurfaceDark).Faint(true)
+			}
+			rightParts = append([]string{calStyle.Render(" " + text + " ")}, rightParts...)
+		}
+	}
+
 	rightContent := ""
 	for i, p := range rightParts {
 		if i > 0 {
@@ -319,13 +388,6 @@ func (m Model) View(width int) string {
 	}
 	rightContent += trailing // trailing padding (extra space for unicode width variance)
 
-	// Right-align so the rightmost segment ends at column (width-1),
-	// matching the inner right edge of the message-pane / thread-pane
-	// compose box (which ends 1 column before the screen edge -- the
-	// rightmost panel's right border occupies that last column on
-	// content rows above). Without this gap, the connection indicator
-	// overhangs visually past the compose box.
-	const rightGutter = 1
 	gap := width - rightGutter - lipgloss.Width(left) - lipgloss.Width(rightContent)
 	if gap < 0 {
 		gap = 0
