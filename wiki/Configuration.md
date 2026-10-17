@@ -172,6 +172,41 @@ glob mode). In Slack-native mode, channel order within a section
 comes from Slack and the `:<N>` suffix is ignored along with the
 rest of the `[sections.*]` block.
 
+### Alphabetical sorting and manual order
+
+By default, channels within a section keep the order Slack returns them
+in. Set `sort = "alpha"` under `[sidebar]` to sort every section (custom
+sections, Direct Messages, Apps, Channels, and Slack-native sections)
+alphabetically by display name: case-insensitive, with a leading `#`
+ignored.
+
+```toml
+[sidebar]
+sort = "alpha"   # "slack" (default) or "alpha"
+```
+
+`:<N>` suffixes still win over `sort`: annotated channels sort first, and
+`sort` orders the rest.
+
+You can also reorder by hand. With the sidebar focused, `Alt+K` / `Alt+Up`
+moves the selected channel up one row and `Alt+J` / `Alt+Down` moves it
+down, within its section. Moves stop at the section's first and last
+rows. The first move in a section snapshots that section's current order,
+so the other channels keep their positions. The manual order:
+
+- is saved per workspace and per section in
+  `$XDG_DATA_HOME/slk/channel_order.json` (default
+  `~/.local/share/slk/channel_order.json`), not in `config.toml`;
+- takes precedence over both `sort` and `:<N>` suffixes in that section;
+- places channels that are not in the saved list (for example, channels
+  joined later) after the saved ones, ordered by the baseline rule
+  (alphabetical under `sort = "alpha"`, Slack order otherwise). The next
+  move in that section folds them into the saved list at their current
+  positions.
+
+`:resetorder` clears the manual order for the active workspace, returning
+every section to the `sort` order.
+
 ### Limitations of Slack-native sections
 
 Slack-native sections are read-only — section editing still happens in the official client; slk

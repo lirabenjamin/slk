@@ -37,15 +37,23 @@ type commandFunc func(a *App, args commandArgs) tea.Cmd
 // commands maps a command name to its handler. Names are matched
 // exactly (no prefix matching); aliases get their own entries.
 var commands = map[string]commandFunc{
-	"ws":       cmdWorkspaceFinder,
-	"marks":    cmdMarks,
-	"delmarks": cmdDelMarks,
-	"sp":       cmdSplit,
-	"vsp":      cmdVSplit,
-	"q":        cmdCloseWindow,
-	"only":     cmdOnlyWindow,
-	"on":       cmdOnlyWindow,
-	"activity": cmdActivity,
+	"ws":         cmdWorkspaceFinder,
+	"marks":      cmdMarks,
+	"delmarks":   cmdDelMarks,
+	"sp":         cmdSplit,
+	"vsp":        cmdVSplit,
+	"q":          cmdCloseWindow,
+	"only":       cmdOnlyWindow,
+	"on":         cmdOnlyWindow,
+	"activity":   cmdActivity,
+	"resetorder": cmdResetOrder,
+}
+
+// cmdResetOrder clears the manual sidebar order (alt+j / alt+k) for the
+// active workspace, returning channels to the sidebar sort order.
+func cmdResetOrder(a *App, _ commandArgs) tea.Cmd {
+	a.resetSidebarOrder()
+	return toastWithClear(a, "Sidebar order reset", 2*time.Second)
 }
 
 // cmdActivity opens the Activity view (mentions, thread replies,

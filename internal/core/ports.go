@@ -381,6 +381,15 @@ type SettingsService interface {
 	SaveSidebarWidth(width int)
 }
 
+// ChannelOrderService loads and saves the user's manual sidebar channel
+// order per workspace: section key -> channel IDs, top first. Load is a
+// local in-memory read; Save persists the whole map for teamID (an empty
+// map clears it).
+type ChannelOrderService interface {
+	Load(teamID string) map[string][]string
+	Save(teamID string, order map[string][]string)
+}
+
 // UnreadService reads the unread state the sidebar and workspace rail
 // render. Both methods are local reads, called at render time.
 type UnreadService interface {

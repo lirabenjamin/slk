@@ -614,6 +614,33 @@ func (s settingsAdapter) SaveSidebarWidth(width int) {
 	}
 }
 
+// NewChannelOrderService builds a ChannelOrderService from closures.
+// Either may be nil.
+func NewChannelOrderService(
+	load func(teamID string) map[string][]string,
+	save func(teamID string, order map[string][]string),
+) ChannelOrderService {
+	return channelOrderAdapter{load: load, save: save}
+}
+
+type channelOrderAdapter struct {
+	load func(teamID string) map[string][]string
+	save func(teamID string, order map[string][]string)
+}
+
+func (c channelOrderAdapter) Load(teamID string) map[string][]string {
+	if c.load == nil {
+		return nil
+	}
+	return c.load(teamID)
+}
+
+func (c channelOrderAdapter) Save(teamID string, order map[string][]string) {
+	if c.save != nil {
+		c.save(teamID, order)
+	}
+}
+
 // NewUnreadService builds an UnreadService from closures.
 func NewUnreadService(
 	channelReadStates func() map[string]ReadState,

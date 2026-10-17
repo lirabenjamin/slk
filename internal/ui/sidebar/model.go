@@ -355,6 +355,18 @@ type Model struct {
 	// compete visually with the focused panel. Set by SetFocused() from
 	// the App layer.
 	focused bool
+
+	// sortMode is the within-section baseline order: SortSlack (input
+	// order, the zero-value default) or SortAlpha. See order.go.
+	sortMode string
+	// customOrder is the manual per-section order (section key ->
+	// channel IDs, top first) set by SetCustomOrder / MoveSelected.
+	customOrder map[string][]string
+	// customRankCache memoises customOrder positions for one rebuild.
+	customRankCache map[string]map[string]int
+	// starSections is the set of Slack "stars" section IDs, snapshotted
+	// per rebuildFilter.
+	starSections map[string]bool
 }
 
 // SetSectionsProvider injects a Slack-native sections data source.
@@ -1318,20 +1330,16 @@ func (m *Model) rebuildFilter() {
 
 	// Sort filtered indices to match the visual section display order so that
 	// j/k navigation traverses items in the same order they're rendered.
-	// Within the real Slack stars section, channels form one block before
-	// people/app/group conversations. Within each block (and other sections):
-	//   1. Channels with ChannelOrder > 0 come first, sorted ascending
-	//      (from SectionDef "<pattern>:<N>" suffixes; config-mode only).
-	//   2. Channels with ChannelOrder == 0 follow, in input order
-	//      (preserves Slack-provided order in Slack mode, and
-	//      bootstrap-order in config mode without ":N" suffixes).
+	// Sections sort by display rank; within a section lessWithin applies
+	// (custom order, stars partition, ":N" annotations, alpha, input order).
 	// Snapshot star identities once per rebuild, not inside the comparator.
 	// Names are presentation only: a custom section named Starred is ordinary.
-	stars := make(map[string]bool)
+	m.starSections = make(map[string]bool)
+	m.customRankCache = nil
 	if m.sectionsProvider != nil && m.sectionsProvider.Ready() {
 		for _, sec := range m.sectionsProvider.OrderedSlackSections() {
 			if sec.Type == "stars" {
-				stars[sec.ID] = true
+				m.starSections[sec.ID] = true
 			}
 		}
 	}
@@ -1347,24 +1355,19 @@ func (m *Model) rebuildFilter() {
 		if ra != rb {
 			return ra < rb
 		}
-		if sa == sb && stars[sa] {
-			ca := m.items[ia].Type == "channel" || m.items[ia].Type == "private"
-			cb := m.items[ib].Type == "channel" || m.items[ib].Type == "private"
-			if ca != cb {
-				return ca
+		if sa != sb {
+			// Only reachable for sections missing from the rank
+			// (rank 0 collision); keep the legacy tie-break.
+			oa, ob := m.items[ia].ChannelOrder, m.items[ib].ChannelOrder
+			if (oa > 0) != (ob > 0) {
+				return oa > 0
 			}
+			if oa != ob {
+				return oa < ob
+			}
+			return ia < ib
 		}
-		// Within a section: annotated (ChannelOrder > 0) before
-		// un-annotated; among annotated, lower wins; among
-		// un-annotated, preserve input order via stable sort.
-		oa, ob := m.items[ia].ChannelOrder, m.items[ib].ChannelOrder
-		if (oa > 0) != (ob > 0) {
-			return oa > 0
-		}
-		if oa != ob {
-			return oa < ob
-		}
-		return ia < ib
+		return m.lessWithin(sa, ia, ib)
 	})
 }
 
