@@ -11,6 +11,8 @@ use_slack_sections = true       # use real Slack sidebar sections (default).
                                 # set false to use [sections.*] globs instead.
 download_dir = "~/Downloads"    # where file attachments (`d` keybinding) are
                                 # saved. "~" is expanded to your home directory.
+                                # `p` previews never use it; they go to
+                                # ~/.cache/slk/previews/.
 
 [appearance]
 theme = "dracula"

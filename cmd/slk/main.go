@@ -392,6 +392,12 @@ func run() error {
 	fileDownloader := filedl.New(slackhttp.NewAuthResolver(auths),
 		cfg.General.DownloadDir)
 
+	// The `p` preview fetches into the cache, never the download
+	// directory: <cache>/previews/<file ID>/<name>. Its own resolver,
+	// like the downloader's.
+	filePreviewer := filedl.NewPreviewer(slackhttp.NewAuthResolver(auths),
+		filepath.Join(cacheDir, "previews"))
+
 	// Migrate old avatar cache (one-time, idempotent).
 	oldAvatarDir := filepath.Join(cacheDir, "avatars")
 	if n, err := imgpkg.MigrateAvatars(oldAvatarDir, imagesDir); err != nil {
@@ -1143,7 +1149,7 @@ func run() error {
 				return ui.UploadResultMsg{Err: nil}
 			}
 		}
-		app.SetFileService(core.NewFileService(upload, fileDownloader.Download))
+		app.SetFileService(core.NewFileService(upload, fileDownloader.Download, previewFile(filePreviewer)))
 
 		app.SetThreadService(core.NewThreadService(core.ThreadServiceFuncs{
 			Fetch: func(channelID ids.ChannelID, threadTS ids.ThreadTS) core.Msg {

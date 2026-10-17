@@ -28,6 +28,7 @@ import (
 	"github.com/gammons/slk/internal/ui/channelpicker"
 	"github.com/gammons/slk/internal/ui/compose"
 	"github.com/gammons/slk/internal/ui/emojipicker"
+	"github.com/gammons/slk/internal/ui/filepreview"
 	"github.com/gammons/slk/internal/ui/help"
 	"github.com/gammons/slk/internal/ui/imgrender"
 	"github.com/gammons/slk/internal/ui/linkpicker"
@@ -445,10 +446,18 @@ type App struct {
 	linkPicker *linkpicker.Model
 
 	// pickerKind records what the linkpicker modal is choosing:
-	// "links" (Enter dispatches OpenLinkMsg) or "files" (Enter
-	// dispatches DownloadFileMsg from pickerFiles).
+	// "links" (Enter dispatches OpenLinkMsg), "files" (Enter
+	// dispatches DownloadFileMsg from pickerFiles) or "previews"
+	// (Enter dispatches PreviewFileMsg from pickerFiles).
 	pickerKind  string
 	pickerFiles []messages.Attachment
+	// pickerTarget is the thread a "previews" pick posts edits back to.
+	pickerTarget previewTarget
+
+	// filePreview shows a text or Markdown attachment (the `p` key).
+	filePreview *filepreview.Model
+	// filePreviewSrc is the file the modal shows, kept for `e`.
+	filePreviewSrc *previewSource
 
 	// Reaction picker
 	reactionPicker *reactionpicker.Model
@@ -868,6 +877,7 @@ func NewApp() *App {
 		linkPicker:            linkpicker.New(),
 		reactionPicker:        reactionpicker.New(),
 		reactionsView:         reactionsview.New(),
+		filePreview:           filepreview.New(),
 		confirmPrompt:         confirmprompt.New(),
 		mode:                  ModeNormal,
 		focusedPanel:          PanelSidebar,
@@ -1056,6 +1066,7 @@ func (a *App) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		reduceChannels,
 		reduceLinks,
 		reduceFiles,
+		reducePreviewFiles,
 		reduceSearch,
 		reduceWorkspace,
 		reduceTheme,
@@ -2680,7 +2691,7 @@ func (a *App) SetMessageService(s core.MessageService) {
 }
 
 // SetFileService wires attachment uploads (submitting with Ctrl+V
-// attachments) and downloads (the `d` keybinding).
+// attachments), downloads (the `d` keybinding) and previews (`p`).
 func (a *App) SetFileService(s core.FileService) {
 	a.files = s
 }

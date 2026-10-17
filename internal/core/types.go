@@ -71,9 +71,11 @@ type Attachment struct {
 	DownloadURL string
 	Size        int64
 
-	// Populated only for Kind == "image":
+	// FileID and Mime are set for every Slack file (the `p` preview
+	// classifies by Mime and caches by FileID); Thumbs only for
+	// Kind == "image".
 	FileID string      // Slack file ID for cache key
-	Mime   string      // e.g. "image/png"
+	Mime   string      // e.g. "image/png", "text/markdown"
 	Thumbs []ThumbSpec // sorted ascending; empty for non-image
 }
 
@@ -120,6 +122,25 @@ type ChannelFinderItem struct {
 type EmojiEntry struct {
 	Name    string // e.g. "thumbsup"
 	Unicode string // e.g. "\U0001f44d"
+}
+
+// PreviewRequest names a file attachment for FileService.Preview.
+// FileID keys the cache entry (may be empty); ReadMax > 0 also reads
+// that many bytes of the file back.
+type PreviewRequest struct {
+	URL     string
+	FileID  string
+	Name    string
+	ReadMax int64
+}
+
+// PreviewFile is a file FileService.Preview put in the preview cache.
+// Data holds its first ReadMax bytes (nil when ReadMax was 0) and
+// Truncated reports that the file is longer than that.
+type PreviewFile struct {
+	Path      string
+	Data      []byte
+	Truncated bool
 }
 
 // PendingAttachment is a file (or in-memory image) waiting to be

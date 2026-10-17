@@ -436,17 +436,20 @@ func (s searchAdapter) SearchWorkspace(query string) Msg {
 	return s.fns.SearchWorkspace(query)
 }
 
-// NewFileService builds a FileService from closures.
+// NewFileService builds a FileService from closures. A nil preview
+// reports every preview as unsupported.
 func NewFileService(
 	upload func(channelID, threadTS, caption string, attachments []PendingAttachment) Cmd,
 	download func(ctx context.Context, url, name string) (string, error),
+	preview func(ctx context.Context, req PreviewRequest) (PreviewFile, error),
 ) FileService {
-	return fileAdapter{upload: upload, download: download}
+	return fileAdapter{upload: upload, download: download, preview: preview}
 }
 
 type fileAdapter struct {
 	upload   func(channelID, threadTS, caption string, attachments []PendingAttachment) Cmd
 	download func(ctx context.Context, url, name string) (string, error)
+	preview  func(ctx context.Context, req PreviewRequest) (PreviewFile, error)
 }
 
 func (f fileAdapter) Upload(channelID, threadTS, caption string, attachments []PendingAttachment) Cmd {
@@ -461,6 +464,13 @@ func (f fileAdapter) Download(ctx context.Context, url, name string) (string, er
 		return "", nil
 	}
 	return f.download(ctx, url, name)
+}
+
+func (f fileAdapter) Preview(ctx context.Context, req PreviewRequest) (PreviewFile, error) {
+	if f.preview == nil {
+		return PreviewFile{}, errors.ErrUnsupported
+	}
+	return f.preview(ctx, req)
 }
 
 // DesktopServiceFuncs is the closure bundle accepted by

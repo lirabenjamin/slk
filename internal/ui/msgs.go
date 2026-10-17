@@ -629,6 +629,18 @@ type OpenLinkMsg struct{ URL string }
 // reduceFiles.
 type DownloadFileMsg struct{ Attachment messages.Attachment }
 
+// PreviewFileMsg requests the in-app preview of a file attachment:
+// text and Markdown in the filepreview modal, PDF and HTML in the OS
+// viewer, both fetched into the preview cache rather than the download
+// directory. Dispatched by the `p` keybinding (directly for
+// single-file messages) and by the picker modal for multi-file
+// messages. Handled by reducePreviewFiles. Target is where `e` posts an
+// edited copy back: the attachment's thread.
+type PreviewFileMsg struct {
+	Attachment messages.Attachment
+	Target     previewTarget
+}
+
 // MarkUnreadMsg requests the App to mark the given message as unread.
 // ThreadTS is "" for channel-level mark-unread; non-empty for thread-level
 // (in which case ChannelID is the parent channel and BoundaryTS is the
