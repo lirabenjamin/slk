@@ -35,7 +35,7 @@
 | `Backspace` | Marks overlay | Delete the selected mark |
 | `Ctrl+f` | Any | Search workspace (Slack server-side; supports modifiers like `from:@user`, `in:#channel`, `before:YYYY-MM-DD`) |
 | `Ctrl+b` | Any | Toggle sidebar |
-| `Ctrl+g` | Any | Toggle the workspace rail (the strip of workspace tiles on the far left); `1`–`9` and `:ws` still switch workspaces while it is hidden. Start hidden with `hide_workspace_rail = true` |
+| `W` | Normal | Toggle the workspace rail (the strip of workspace tiles on the far left); `1`–`9` and `:ws` still switch workspaces while it is hidden. Start hidden with `hide_workspace_rail = true` |
 | `Ctrl+]` | Any | Toggle thread panel |
 | `Ctrl+a` | Normal | Toggle the Activity view (mentions, thread replies, reactions, DMs) |
 | `:activity` | Normal | Open the Activity view |

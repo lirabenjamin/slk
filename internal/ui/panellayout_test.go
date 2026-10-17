@@ -105,7 +105,7 @@ func TestPanelLayoutCompute_Sweep(t *testing.T) {
 }
 
 // TestPanelLayoutCompute_RailHidden covers railWidth 0 (the rail hidden
-// by hide_workspace_rail or ctrl+g): the six columns go to the content
+// by hide_workspace_rail or W): the six columns go to the content
 // panes, the sidebar band starts at column 0, and no x falls in the
 // rail band.
 func TestPanelLayoutCompute_RailHidden(t *testing.T) {

@@ -14,7 +14,7 @@ download_dir = "~/Downloads"    # where file attachments (`d` keybinding) are
                                 # `p` previews never use it; they go to
                                 # ~/.cache/slk/previews/.
 hide_workspace_rail = false     # start with the workspace rail (left strip of
-                                # workspace tiles) hidden. Ctrl+g toggles it.
+                                # workspace tiles) hidden. `W` toggles it.
 
 [appearance]
 theme = "dracula"

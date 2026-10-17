@@ -711,10 +711,10 @@ func TestNormalModeKeys(t *testing.T) {
 		},
 
 		// -------------------------------------------------------------
-		// ToggleRail `ctrl+g` (mode_normal.go, after ToggleSidebar)
+		// ToggleRail `W` (mode_normal.go, after ToggleSidebar)
 		// -------------------------------------------------------------
 		{
-			name: "ctrl+g hides the workspace rail and leaves focus alone",
+			name: "W hides the workspace rail and leaves focus alone",
 			opts: normalOpts(),
 			setup: func(t *testing.T, a *App) {
 				if a.railHidden || a.railWidth() != 6 {
@@ -722,7 +722,7 @@ func TestNormalModeKeys(t *testing.T) {
 						a.railHidden, a.railWidth())
 				}
 			},
-			key:      keyMod('g', tea.ModCtrl),
+			key:      keyPress('W'),
 			wantMode: ModeNormal,
 			assert: func(t *testing.T, a *App, _ tea.Cmd) {
 				if !a.railHidden || a.railWidth() != 0 {

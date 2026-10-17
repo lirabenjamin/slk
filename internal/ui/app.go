@@ -149,7 +149,7 @@ type App struct {
 	threadVisible  bool
 	// railHidden collapses the workspace rail to 0 columns. Set from
 	// [general].hide_workspace_rail at startup and flipped by
-	// ToggleWorkspaceRail (ctrl+g). The rail model keeps tracking the
+	// ToggleWorkspaceRail (W). The rail model keeps tracking the
 	// workspaces either way, so the 1-9 keys and the workspace finder
 	// work unchanged while it is hidden.
 	railHidden bool
