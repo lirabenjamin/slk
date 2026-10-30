@@ -354,6 +354,10 @@ func handleNormalMode(a *App, msg tea.KeyMsg) tea.Cmd {
 	case a.view == ViewActivity && key.Matches(msg, a.keys.ActivityUnread):
 		return func() tea.Msg { return ActivityToggleUnreadMsg{} }
 
+	case a.view == ViewThreads && key.Matches(msg, a.keys.ThreadsHideClosed):
+		a.threadsView.ToggleHideClosed()
+		return nil
+
 	case key.Matches(msg, a.keys.DownloadFile):
 		return a.downloadFilesOfSelected()
 

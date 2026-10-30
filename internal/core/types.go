@@ -207,6 +207,32 @@ type ThreadSummary struct {
 	LastReplyTS  string
 	LastReplyBy  string
 	Unread       bool
+	// Closed is true when the current user has reacted to the thread's
+	// parent with ClosedThreadEmoji. The Threads view dims closed
+	// threads and can hide them.
+	Closed bool
+}
+
+// ClosedThreadEmoji is the reaction ("heart", Slack's ❤️) the current
+// user puts on a thread's parent to mark the thread closed.
+const ClosedThreadEmoji = "heart"
+
+// IsClosingReaction reports whether a reaction event (emoji by userID)
+// is the current user's thread-closing reaction.
+func IsClosingReaction(emoji, userID, selfUserID string) bool {
+	return emoji == ClosedThreadEmoji && userID != "" && userID == selfUserID
+}
+
+// ThreadClosed reports whether a parent message's reactions mark its
+// thread closed: the current user (HasReacted) reacted with
+// ClosedThreadEmoji.
+func ThreadClosed(reactions []ReactionItem) bool {
+	for _, r := range reactions {
+		if r.Emoji == ClosedThreadEmoji && r.HasReacted {
+			return true
+		}
+	}
+	return false
 }
 
 // ActivityItem is a flattened, UI-friendly representation of a single

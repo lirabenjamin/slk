@@ -1289,6 +1289,13 @@ func (a *App) updateReactionOnMessage(channelID, messageTS, emojiName, userID st
 		mm.UpdateReaction(messageTS, emojiName, userID, remove)
 	}
 	a.threadPanel.UpdateReaction(messageTS, emojiName, userID, remove)
+	// The current user's ❤ on a thread parent closes the thread; keep
+	// the Threads view in step without waiting for a cache reload. This
+	// runs for the optimistic update, its WS echo, a rollback, and
+	// reactions made from another device alike.
+	if core.IsClosingReaction(emojiName, userID, a.currentUserID) {
+		a.threadsView.SetThreadClosed(channelID, messageTS, !remove)
+	}
 }
 
 // handleReactionNav routes a key while reaction navigation is active on
@@ -2298,6 +2305,13 @@ func (a *App) ToggleWorkspaceRail() {
 // [general].hide_workspace_rail.
 func (a *App) SetWorkspaceRailHidden(hidden bool) {
 	a.railHidden = hidden
+}
+
+// SetHideClosedThreads sets whether the Threads view starts with closed
+// threads (the current user's ❤ on the parent) hidden, from
+// [general].hide_closed_threads. H toggles it at runtime.
+func (a *App) SetHideClosedThreads(hide bool) {
+	a.threadsView.SetHideClosed(hide)
 }
 
 // railWidth is the rail's on-screen width for this frame: the rail

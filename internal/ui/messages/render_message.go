@@ -8,6 +8,7 @@ import (
 
 	"charm.land/lipgloss/v2"
 	"github.com/gammons/slk/internal/bubbles/entrylist"
+	"github.com/gammons/slk/internal/core"
 	emojiutil "github.com/gammons/slk/internal/emoji"
 	"github.com/gammons/slk/internal/ui/imgrender"
 	"github.com/gammons/slk/internal/ui/messages/blockkit"
@@ -185,8 +186,15 @@ func RenderMessage(msg MessageItem, width int, rc *RenderContext, opt RenderOpti
 		if msg.ReplyCount == 1 {
 			word = "reply"
 		}
-		threadLine = "\n" + styles.ThreadIndicator.Render(
-			fmt.Sprintf("[%d %s ->]", msg.ReplyCount, word))
+		// A thread closed with the current user's ❤ on the parent
+		// gets a muted, non-italic indicator with a ✓.
+		indicator := styles.ThreadIndicator
+		label := fmt.Sprintf("[%d %s ->]", msg.ReplyCount, word)
+		if core.ThreadClosed(msg.Reactions) {
+			indicator = indicator.Foreground(styles.TextMuted).Italic(false)
+			label += " ✓"
+		}
+		threadLine = "\n" + indicator.Render(label)
 	}
 
 	var reactionLine string

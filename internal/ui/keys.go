@@ -55,6 +55,7 @@ type KeyMap struct {
 	PrevUnread          key.Binding
 	ActivityView        key.Binding
 	ActivityUnread      key.Binding
+	ThreadsHideClosed   key.Binding
 	WorkspaceFinder     key.Binding
 	NewMessage          key.Binding
 	ThemeSwitcher       key.Binding
@@ -144,6 +145,8 @@ func DefaultKeyMap() KeyMap {
 		PrevUnread:     key.NewBinding(key.WithKeys("A"), key.WithHelp("A", "prev unread channel")),
 		ActivityView:   key.NewBinding(key.WithKeys("ctrl+a"), key.WithHelp("ctrl+a", "open activity")),
 		ActivityUnread: key.NewBinding(key.WithKeys("u"), key.WithHelp("u", "Activity: toggle unread-only")),
+		// Threads view only: hide/show threads closed with a ❤ on the parent.
+		ThreadsHideClosed: key.NewBinding(key.WithKeys("H"), key.WithHelp("H", "Threads: hide/show closed (❤) threads")),
 		// Keyless: ctrl+w is reserved as the window-command prefix
 		// (window-management design §4). The keyless binding never
 		// matches but keeps the help-overlay entry pointing at :ws

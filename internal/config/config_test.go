@@ -861,6 +861,25 @@ func TestLoadConfig_HideWorkspaceRail(t *testing.T) {
 	}
 }
 
+// TestLoadConfig_HideClosedThreads covers [general].hide_closed_threads:
+// default false, explicit true parses.
+func TestLoadConfig_HideClosedThreads(t *testing.T) {
+	if Default().General.HideClosedThreads {
+		t.Error("Default() hide_closed_threads = true, want false")
+	}
+	path := filepath.Join(t.TempDir(), "c.toml")
+	if err := os.WriteFile(path, []byte("[general]\nhide_closed_threads = true\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !cfg.General.HideClosedThreads {
+		t.Error("hide_closed_threads = true parsed as false")
+	}
+}
+
 func TestEffectiveUseSlackSections_DefaultTrue(t *testing.T) {
 	cfg := Config{}
 	if !cfg.EffectiveUseSlackSections("T1") {

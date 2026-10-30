@@ -22,6 +22,9 @@ type ThreadSummary = core.ThreadSummary
 //
 // Ordering: newest LastReplyTS first.
 //
+// Closed is set when the cached reactions on the parent include
+// core.ClosedThreadEmoji from selfUserID.
+//
 // Unread is computed from the subscription's per-thread LastRead
 // (not the per-channel channels.last_read_ts): unread iff the newest
 // activity is later than LastRead. "Newest activity" is the max of the
@@ -58,12 +61,16 @@ SELECT
          WHERE channel_id = s.channel_id AND thread_ts = s.thread_ts AND is_deleted = 0
          ORDER BY ts DESC LIMIT 1),
         ''
-    ) AS last_reply_by
+    ) AS last_reply_by,
+    EXISTS(SELECT 1 FROM reactions r
+           WHERE r.channel_id = s.channel_id AND r.message_ts = s.thread_ts
+             AND r.emoji = ? AND ? != ''
+             AND instr(r.user_ids, '"' || ? || '"') > 0) AS closed
 FROM thread_subscriptions s
 LEFT JOIN channels c ON c.id = s.channel_id
 WHERE s.workspace_id = ? AND s.active = 1
 `
-	rows, err := db.conn.Query(q, workspaceID)
+	rows, err := db.conn.Query(q, core.ClosedThreadEmoji, selfUserID, selfUserID, workspaceID)
 	if err != nil {
 		return nil, fmt.Errorf("listing subscribed threads: %w", err)
 	}
@@ -85,6 +92,7 @@ WHERE s.workspace_id = ? AND s.active = 1
 			&s.ReplyCount,
 			&cachedMaxTS,
 			&s.LastReplyBy,
+			&s.Closed,
 		); err != nil {
 			return nil, fmt.Errorf("scanning subscribed thread row: %w", err)
 		}

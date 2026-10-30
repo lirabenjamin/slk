@@ -353,3 +353,52 @@ func TestListSubscribedThreads_PerWorkspaceIsolation(t *testing.T) {
 		t.Fatalf("T1 should have 0 subscribed threads, got %d", len(got))
 	}
 }
+
+func TestListSubscribedThreads_ClosedBySelfHeart(t *testing.T) {
+	db := setupDBWithWorkspace(t)
+	defer db.Close()
+	db.UpsertChannel(Channel{ID: "C1", WorkspaceID: "T1", Name: "general", Type: "channel"})
+	for _, ts := range []string{"1700000100.000000", "1700000200.000000", "1700000300.000000"} {
+		mustUpsertMsg(t, db, ts, "C1", "U2", "parent", ts)
+		if err := db.UpsertThreadSubscription("T1", "C1", ts, ts, true); err != nil {
+			t.Fatalf("UpsertThreadSubscription: %v", err)
+		}
+	}
+	// 100: self heart -> closed. 200: someone else's heart -> open.
+	// 300: self thumbsup -> open.
+	if err := db.UpsertReaction("1700000100.000000", "C1", "heart", []string{"U2", "USELF"}, 2); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.UpsertReaction("1700000200.000000", "C1", "heart", []string{"U2"}, 1); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.UpsertReaction("1700000300.000000", "C1", "thumbsup", []string{"USELF"}, 1); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := db.ListSubscribedThreads("T1", "USELF")
+	if err != nil {
+		t.Fatal(err)
+	}
+	closed := map[string]bool{}
+	for _, s := range got {
+		closed[s.ThreadTS] = s.Closed
+	}
+	want := map[string]bool{"1700000100.000000": true, "1700000200.000000": false, "1700000300.000000": false}
+	for ts, w := range want {
+		if closed[ts] != w {
+			t.Errorf("thread %s Closed = %v, want %v", ts, closed[ts], w)
+		}
+	}
+
+	// An unknown self ID never closes anything.
+	got, err = db.ListSubscribedThreads("T1", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range got {
+		if s.Closed {
+			t.Errorf("thread %s Closed with empty self ID", s.ThreadTS)
+		}
+	}
+}

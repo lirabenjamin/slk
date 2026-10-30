@@ -81,6 +81,15 @@ See [[Terminal Compatibility|Terminal-Compatibility]] for which protocol your te
   it in the side panel; the list re-ranks live as new replies arrive.
   v1 is computed from the local SQLite cache, so threads from channels
   you have not yet opened in slk will not appear until they are seen.
+- **Closing a thread with ❤**: react with ❤️ (`heart`) to a thread's parent
+  message and the thread counts as closed. Only your own heart closes it;
+  removing the heart reopens it. In the Threads view closed threads sit
+  below the open ones, drawn in the muted color with a `✓ closed` marker,
+  and the channel pane's `[N replies ->]` indicator turns muted with a `✓`.
+  The change shows live, whether you react in slk or in another Slack
+  client. `H` in the Threads view hides or shows closed threads (a
+  `Closed threads hidden (N) · H to show` line marks the hidden state);
+  start with them hidden via `hide_closed_threads = true` under `[general]`.
 
 ## Activity
 

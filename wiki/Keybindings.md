@@ -44,6 +44,7 @@
 | `:activity` | Normal | Open the Activity view |
 | `Enter` | Normal (activity) | Open the selected Activity item and mark it read |
 | `u` | Normal (activity) | Toggle the Activity view's unread-only filter |
+| `H` | Normal (threads) | Hide or show closed threads (threads whose parent carries your ❤ reaction). Start hidden with `hide_closed_threads = true` |
 | `U` | Normal (activity) | Toggle the selected Activity item read/unread |
 | `Ctrl+t` / `Ctrl+p` | Any | Fuzzy channel finder |
 | `:ws` | Normal | Workspace picker |

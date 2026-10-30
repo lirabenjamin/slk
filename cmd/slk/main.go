@@ -570,6 +570,7 @@ func run() error {
 	app.SetLoadingWorkspaces(wsNames)
 	app.SetWorkspaces(wsItems)
 	app.SetWorkspaceRailHidden(cfg.General.HideWorkspaceRail)
+	app.SetHideClosedThreads(cfg.General.HideClosedThreads)
 	// The rail reader asks these workspaces about unread threads: the
 	// configured set, not the connected one, so a workspace still
 	// connecting keeps last session's thread dot the way it keeps its

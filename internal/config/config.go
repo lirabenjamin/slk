@@ -86,6 +86,11 @@ type General struct {
 	// sidebar and messages. Default false. W (Normal mode) toggles it at runtime;
 	// the toggle is not written back to the config.
 	HideWorkspaceRail bool `toml:"hide_workspace_rail"`
+	// HideClosedThreads starts the Threads view with closed threads
+	// (those whose parent carries your ❤ reaction) hidden. Default false:
+	// closed threads are shown dimmed below the open ones. H (Threads
+	// view) toggles it at runtime; the toggle is not written back.
+	HideClosedThreads bool `toml:"hide_closed_threads"`
 }
 
 type Appearance struct {

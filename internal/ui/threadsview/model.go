@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/gammons/slk/internal/core"
 	"github.com/gammons/slk/internal/ui/messages"
 	"github.com/gammons/slk/internal/ui/styles"
@@ -84,7 +85,14 @@ func borderFillStyle() lipgloss.Style {
 
 // Model holds the threads-list state.
 type Model struct {
+	// all is the full list as pushed by SetSummaries (cache order).
+	// summaries is the displayed list derived from it by rebuild: open
+	// threads first, then closed ones (each group in cache order), with
+	// closed threads dropped while hideClosed is on. Every index-based
+	// method (selection, ClickAt, rendering) works on summaries.
+	all          []core.ThreadSummary
 	summaries    []core.ThreadSummary
+	hideClosed   bool
 	userNames    map[string]string
 	channelNames map[string]string
 	userGroups   map[string]string
@@ -163,7 +171,7 @@ func (m *Model) PatchUserName(userID, displayName string) {
 	}
 	m.userNames[userID] = displayName
 	mention := "<@" + userID
-	for _, s := range m.summaries {
+	for _, s := range m.all {
 		if s.ParentUserID == userID || s.LastReplyBy == userID || strings.Contains(s.ParentText, mention) {
 			m.dirty()
 			return
@@ -259,15 +267,37 @@ func (m *Model) SetSubscriptionsAvailable(available bool) {
 // is reloaded on every thread reply and mark-read, usually unchanged, and
 // each bump forces a full re-render of the panel.
 func (m *Model) SetSummaries(s []core.ThreadSummary) {
-	if slices.Equal(m.summaries, s) {
+	if slices.Equal(m.all, s) {
 		return
 	}
-	prevCh, prevTS, hadSel := m.selectedKey()
-	m.summaries = s
+	m.all = s
+	m.rebuild(0)
+}
 
-	newSel := 0
+// rebuild derives summaries from all (open first, closed last, closed
+// dropped while hideClosed) and re-anchors the selection on the same
+// (channelID, threadTS) when it is still displayed. Otherwise the
+// selection moves to fallback, clamped to the new list.
+func (m *Model) rebuild(fallback int) {
+	prevCh, prevTS, hadSel := m.selectedKey()
+	out := make([]core.ThreadSummary, 0, len(m.all))
+	for _, t := range m.all {
+		if !t.Closed {
+			out = append(out, t)
+		}
+	}
+	if !m.hideClosed {
+		for _, t := range m.all {
+			if t.Closed {
+				out = append(out, t)
+			}
+		}
+	}
+	m.summaries = out
+
+	newSel := fallback
 	if hadSel {
-		for i, t := range s {
+		for i, t := range out {
 			if t.ChannelID == prevCh && t.ThreadTS == prevTS {
 				newSel = i
 				break
@@ -280,7 +310,80 @@ func (m *Model) SetSummaries(s []core.ThreadSummary) {
 	m.dirty()
 }
 
-// Summaries returns the current list of thread summaries.
+// HideClosed reports whether closed threads are hidden from the list.
+func (m *Model) HideClosed() bool { return m.hideClosed }
+
+// SetHideClosed shows (false) or hides (true) closed threads. Closed
+// threads are shown, dimmed, by default.
+func (m *Model) SetHideClosed(hide bool) {
+	if m.hideClosed == hide {
+		return
+	}
+	m.hideClosed = hide
+	m.rebuild(m.selected)
+}
+
+// ToggleHideClosed flips the hide-closed filter and returns its new
+// value.
+func (m *Model) ToggleHideClosed() bool {
+	m.SetHideClosed(!m.hideClosed)
+	return m.hideClosed
+}
+
+// ClosedCount returns the number of closed threads, hidden or not.
+func (m *Model) ClosedCount() int {
+	n := 0
+	for _, s := range m.all {
+		if s.Closed {
+			n++
+		}
+	}
+	return n
+}
+
+// SetThreadClosed records that the thread (channelID, threadTS) was
+// closed or reopened (the current user added or removed the closing
+// reaction on its parent), so the list updates without waiting for the
+// next cache reload. Returns true when a row changed.
+func (m *Model) SetThreadClosed(channelID, threadTS string, closed bool) bool {
+	changed := m.updateThread(channelID, threadTS, func(s *core.ThreadSummary) bool {
+		if s.Closed == closed {
+			return false
+		}
+		s.Closed = closed
+		return true
+	})
+	if changed {
+		m.rebuild(m.selected)
+	}
+	return changed
+}
+
+// updateThread applies fn to the row (channelID, threadTS) in both all
+// and summaries (separate slices). fn reports whether it changed the
+// row; the result is true when it did in all.
+func (m *Model) updateThread(channelID, threadTS string, fn func(*core.ThreadSummary) bool) bool {
+	if channelID == "" || threadTS == "" {
+		return false
+	}
+	changed := false
+	for i := range m.all {
+		if m.all[i].ChannelID == channelID && m.all[i].ThreadTS == threadTS {
+			changed = fn(&m.all[i]) || changed
+		}
+	}
+	for i := range m.summaries {
+		if m.summaries[i].ChannelID == channelID && m.summaries[i].ThreadTS == threadTS {
+			fn(&m.summaries[i])
+		}
+	}
+	if changed {
+		m.dirty()
+	}
+	return changed
+}
+
+// Summaries returns the displayed list of thread summaries.
 func (m *Model) Summaries() []core.ThreadSummary { return m.summaries }
 
 // SelectedIndex returns the selection cursor's position, or 0 when the list
@@ -403,12 +506,9 @@ func (m *Model) ClickAt(rowY int) bool {
 	if rowY < 0 {
 		return false
 	}
-	bodyY := rowY
-	if !m.subscriptionsAvailable {
-		if bodyY == 0 {
-			return false // banner row
-		}
-		bodyY--
+	bodyY := rowY - m.bannerCount()
+	if bodyY < 0 {
+		return false // banner row
 	}
 	absLine := m.yOffset + bodyY
 	if absLine < 0 {
@@ -438,15 +538,17 @@ func (m *Model) ClickAt(rowY int) bool {
 // persisted per-thread LastRead; a subsequent thread_marked WS echo (or
 // an explicit MarkThreadRead call) is what durably clears it.
 func (m *Model) MarkSelectedRead() bool {
-	if m.selected < 0 || m.selected >= len(m.summaries) {
+	ch, ts, ok := m.selectedKey()
+	if !ok {
 		return false
 	}
-	if !m.summaries[m.selected].Unread {
-		return false
-	}
-	m.summaries[m.selected].Unread = false
-	m.dirty()
-	return true
+	return m.updateThread(ch, ts, func(s *core.ThreadSummary) bool {
+		if !s.Unread {
+			return false
+		}
+		s.Unread = false
+		return true
+	})
 }
 
 // MarkByThreadTSUnread sets the local Unread flag on the summary matching
@@ -462,20 +564,13 @@ func (m *Model) MarkSelectedRead() bool {
 // thread_marked persisted it), the flag may flip back to read on
 // refresh.
 func (m *Model) MarkByThreadTSUnread(channelID, threadTS string) bool {
-	if channelID == "" || threadTS == "" {
-		return false
-	}
-	for i := range m.summaries {
-		if m.summaries[i].ChannelID == channelID && m.summaries[i].ThreadTS == threadTS {
-			if m.summaries[i].Unread {
-				return false
-			}
-			m.summaries[i].Unread = true
-			m.dirty()
-			return true
+	return m.updateThread(channelID, threadTS, func(s *core.ThreadSummary) bool {
+		if s.Unread {
+			return false
 		}
-	}
-	return false
+		s.Unread = true
+		return true
+	})
 }
 
 // MarkByThreadTSReadAt sets the Unread flag on the summary matching
@@ -490,28 +585,21 @@ func (m *Model) MarkByThreadTSUnread(channelID, threadTS string) bool {
 // Presentation-only: the next cache.ListSubscribedThreads refresh
 // recomputes Unread from the same rule against durable state.
 func (m *Model) MarkByThreadTSReadAt(channelID, threadTS, lastRead string) bool {
-	if channelID == "" || threadTS == "" {
-		return false
-	}
-	for i := range m.summaries {
-		if m.summaries[i].ChannelID != channelID || m.summaries[i].ThreadTS != threadTS {
-			continue
-		}
-		want := m.summaries[i].LastReplyTS > lastRead
-		if m.summaries[i].Unread == want {
+	return m.updateThread(channelID, threadTS, func(s *core.ThreadSummary) bool {
+		want := s.LastReplyTS > lastRead
+		if s.Unread == want {
 			return false
 		}
-		m.summaries[i].Unread = want
-		m.dirty()
+		s.Unread = want
 		return true
-	}
-	return false
+	})
 }
 
-// UnreadCount returns the number of summaries currently flagged as unread.
+// UnreadCount returns the number of summaries currently flagged as
+// unread, including closed threads hidden by the filter.
 func (m *Model) UnreadCount() int {
 	n := 0
-	for _, s := range m.summaries {
+	for _, s := range m.all {
 		if s.Unread {
 			n++
 		}
@@ -541,32 +629,21 @@ func (m *Model) View(height, width int) string {
 		height = 1
 	}
 
-	// Reserve one line for the banner when subscriptions are
-	// unavailable. The banner is muted-style, truncated to width if
-	// needed.
-	var bannerLine string
-	bodyHeight := height
-	if !m.subscriptionsAvailable {
-		bannerText := "Threads list unavailable — Slack subscription state could not be fetched. slk will retry on the next reconnect."
-		if w := lipgloss.Width(bannerText); w > width {
-			// Truncate to width.
-			runes := []rune(bannerText)
-			for i := range runes {
-				if lipgloss.Width(string(runes[:i+1])) > width {
-					bannerText = string(runes[:i])
-					break
-				}
-			}
+	// Reserve one line per banner (subscriptions unavailable; closed
+	// threads hidden). Banners are muted, truncated and padded to width.
+	banners := m.bannerTexts()
+	bannerLines := make([]string, 0, len(banners))
+	for _, text := range banners {
+		line := mutedStyle().Render(clipToWidth(text, width))
+		if pad := width - lipgloss.Width(line); pad > 0 {
+			line += strings.Repeat(" ", pad)
 		}
-		bannerLine = mutedStyle().Render(bannerText)
-		// Pad to full width so the next line starts cleanly.
-		if pad := width - lipgloss.Width(bannerLine); pad > 0 {
-			bannerLine += strings.Repeat(" ", pad)
-		}
-		bodyHeight = height - 1
-		if bodyHeight < 0 {
-			bodyHeight = 0
-		}
+		bannerLines = append(bannerLines, line)
+	}
+	bannerLine := strings.Join(bannerLines, "\n")
+	bodyHeight := height - len(bannerLines)
+	if bodyHeight < 0 {
+		bodyHeight = 0
 	}
 
 	// Body: the empty-state placeholder or the rendered rows. Mirror
@@ -574,7 +651,11 @@ func (m *Model) View(height, width int) string {
 	// banner.
 	var body string
 	if len(m.summaries) == 0 {
-		empty := mutedStyle().Render("no threads")
+		msg := "no threads"
+		if m.hideClosed && len(m.all) > 0 {
+			msg = "no open threads"
+		}
+		empty := mutedStyle().Render(msg)
 		body = lipgloss.Place(width, bodyHeight, lipgloss.Center, lipgloss.Center, empty)
 	} else {
 		// Every card is cardContentLines tall with a separator between
@@ -621,6 +702,31 @@ func (m *Model) View(height, width int) string {
 		return bannerLine
 	}
 	return bannerLine + "\n" + body
+}
+
+// bannerTexts returns the one-line banners View draws above the list,
+// top to bottom.
+func (m *Model) bannerTexts() []string {
+	var out []string
+	if !m.subscriptionsAvailable {
+		out = append(out, "Threads list unavailable — Slack subscription state could not be fetched. slk will retry on the next reconnect.")
+	}
+	if m.hideClosed {
+		out = append(out, "Closed threads hidden ("+strconv.Itoa(m.ClosedCount())+") · H to show")
+	}
+	return out
+}
+
+// bannerCount is len(bannerTexts()) without building the strings.
+func (m *Model) bannerCount() int {
+	n := 0
+	if !m.subscriptionsAvailable {
+		n++
+	}
+	if m.hideClosed {
+		n++
+	}
+	return n
 }
 
 // snapToSelected adjusts yOffset so the entire selected card (3 content
@@ -696,10 +802,18 @@ func (m *Model) renderCard(s core.ThreadSummary, width int, selected bool) []str
 	}
 
 	// Header: <glyph><channel> · <author> · <relTime>  [• if unread]
+	// Closed threads (the current user's ❤ on the parent) render
+	// entirely in the muted color with a ✓ marker; open ones are
+	// unchanged.
 	glyph := channelGlyph(s.ChannelType)
 	author := m.resolveUser(s.ParentUserID)
 	relTime := formatRelTime(s.ParentTS)
-	header := glyph + channelNameStyle().Render(s.ChannelName) + "  " + mutedStyle().Render("·") + "  " + author + "  " + mutedStyle().Render("· "+relTime)
+	var header string
+	if s.Closed {
+		header = mutedStyle().Render(ansi.Strip(glyph) + s.ChannelName + "  ·  " + author + "  · " + relTime + "  ✓ closed")
+	} else {
+		header = glyph + channelNameStyle().Render(s.ChannelName) + "  " + mutedStyle().Render("·") + "  " + author + "  " + mutedStyle().Render("· "+relTime)
+	}
 	if s.Unread {
 		header += "  " + unreadDotStyle().Render("●")
 	}
@@ -722,7 +836,13 @@ func (m *Model) renderCard(s core.ThreadSummary, width int, selected bool) []str
 		if previewMax < 0 {
 			previewMax = 0
 		}
+		if s.Closed {
+			preview = ansi.Strip(preview)
+		}
 		previewBody = truncate.StringWithTail(preview, uint(previewMax), "…")
+		if s.Closed {
+			previewBody = mutedStyle().Render(previewBody)
+		}
 	}
 	previewLine := clipToWidth("  > "+previewBody, contentWidth)
 

@@ -15,6 +15,8 @@ download_dir = "~/Downloads"    # where file attachments (`d` keybinding) are
                                 # ~/.cache/slk/previews/.
 hide_workspace_rail = false     # start with the workspace rail (left strip of
                                 # workspace tiles) hidden. `W` toggles it.
+hide_closed_threads = false     # start the Threads view with closed threads
+                                # (your ❤ on the parent) hidden. `H` toggles it.
 
 [appearance]
 theme = "dracula"
