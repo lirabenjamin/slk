@@ -89,6 +89,9 @@ func (a *App) activeModalClickTarget() (modalClickTarget, bool) {
 		// no-op, outside dismisses.
 		box := confirmPromptBox{&a.confirmPrompt}
 		return modalClickTarget{box: box, point: box, onPoint: a.pressConfirmPromptHighlighted}, true
+	case ModeFilePreview:
+		// Read-only: inside is a no-op, outside dismisses.
+		return modalClickTarget{box: a.filePreview}, true
 	case ModeUserProfile:
 		// Read-only: the only hot spot is the email's 📋, which does
 		// what e does. Inside elsewhere is a no-op.

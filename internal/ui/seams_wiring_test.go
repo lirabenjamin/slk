@@ -34,7 +34,7 @@ func wireWidthSaver(a *App, fn func(width int)) {
 func wireUploader(a *App, fn func(channelID, threadTS, caption string, atts []core.PendingAttachment) tea.Cmd) {
 	a.SetFileService(core.NewFileService(func(channelID, threadTS, caption string, atts []core.PendingAttachment) core.Cmd {
 		return coreCmd(fn(channelID, threadTS, caption, atts))
-	}, nil))
+	}, nil, nil))
 }
 
 func wireWorkspaceSwitcher(a *App, fn func(teamID string) tea.Msg) {

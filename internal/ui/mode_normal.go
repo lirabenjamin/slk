@@ -15,7 +15,7 @@
 //     theme, wrapping around (saved per workspace, like Ctrl-Y)
 //   - message ops: y (copy message), Y/C (copy permalink), E (edit), D (delete),
 //     U (mark unread), m (set mark), ' (jump to mark), O/v (open image
-//     preview)
+//     preview), d (download file), p (preview file)
 //   - reaction nav sub-state: r enters; arrows + Enter select
 //     (delegated to handleReactionNav, for either content pane)
 //   - window commands: Ctrl-W prefix arms a pending sub-state; the
@@ -347,6 +347,9 @@ func handleNormalMode(a *App, msg tea.KeyMsg) tea.Cmd {
 
 	case key.Matches(msg, a.keys.DownloadFile):
 		return a.downloadFilesOfSelected()
+
+	case key.Matches(msg, a.keys.PreviewFile):
+		return a.previewFilesOfSelected()
 
 	case a.view == ViewActivity && a.focusedPanel == PanelMessages && key.Matches(msg, a.keys.MarkUnread):
 		// In the Activity view U toggles the selected item's read

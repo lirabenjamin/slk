@@ -43,9 +43,9 @@ func extractAttachments(files []slack.File) []messages.Attachment {
 		att := messages.Attachment{Kind: kind, Name: name, URL: pickAttachmentURL(f, kind)}
 		att.DownloadURL = f.URLPrivate
 		att.Size = int64(f.Size)
+		att.FileID = f.ID
+		att.Mime = f.Mimetype
 		if kind == "image" {
-			att.FileID = f.ID
-			att.Mime = f.Mimetype
 			att.Thumbs = collectThumbs(f)
 		}
 		out = append(out, att)

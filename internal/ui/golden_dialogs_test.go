@@ -372,6 +372,21 @@ func dialogGoldens() []dialogGolden {
 			},
 		},
 		{
+			name: "dialog_file_preview", want: "notes.md",
+			shown: func(a *App) bool { return a.filePreview.IsVisible() },
+			open: func(t *testing.T, a *App) {
+				var b strings.Builder
+				b.WriteString("# Release notes\n\n> Draft, do not share.\n\n```\nmake build\n```\n\n")
+				for i := range 40 {
+					fmt.Fprintf(&b, "- item %d: we deploy the service on friday afternoons and then watch the dashboards\n", i+1)
+				}
+				a.filePreview.Open("notes.md  (4 KB)", b.String(), true, true)
+				a.SetMode(ModeFilePreview)
+				_ = a.View() // HandleKey scrolls only after a draw has set the page
+				repeat(2, func() { a.filePreview.HandleKey("j") })
+			},
+		},
+		{
 			name: "dialog_confirm", want: "Leave #general?",
 			shown: func(a *App) bool { return a.confirmPrompt.IsVisible() },
 			open: func(t *testing.T, a *App) {

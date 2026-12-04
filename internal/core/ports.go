@@ -306,6 +306,12 @@ type FileService interface {
 	// Download saves the auth-gated file at url locally and returns its
 	// path. name is the file's display name.
 	Download(ctx context.Context, url, name string) (string, error)
+
+	// Preview saves the auth-gated file req.URL into the app's preview
+	// cache (never the user's download directory) and returns its
+	// path, plus up to req.ReadMax bytes of its contents when ReadMax
+	// is positive.
+	Preview(ctx context.Context, req PreviewRequest) (PreviewFile, error)
 }
 
 // ClipboardFormat selects what DesktopService.ReadClipboard returns.
