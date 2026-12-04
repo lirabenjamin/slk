@@ -273,13 +273,10 @@ func handleNormalMode(a *App, msg tea.KeyMsg) tea.Cmd {
 	case key.Matches(msg, a.keys.ThemeSwitcher):
 		// Per-workspace scope. Header text shows the current
 		// workspace name.
-		header := "Theme for " + a.activeTeamName()
-		a.themeSwitcher.OpenWithScope(themeswitcher.ScopeWorkspace, header)
-		a.SetMode(ModeThemeSwitcher)
+		a.openThemeSwitcher(themeswitcher.ScopeWorkspace, "Theme for "+a.activeTeamName())
 		return nil
 	case key.Matches(msg, a.keys.ThemeSwitcherGlobal):
-		a.themeSwitcher.OpenWithScope(themeswitcher.ScopeGlobal, "Default theme for new workspaces")
-		a.SetMode(ModeThemeSwitcher)
+		a.openThemeSwitcher(themeswitcher.ScopeGlobal, "Default theme for new workspaces")
 		return nil
 	case key.Matches(msg, a.keys.ThemeNext):
 		return a.cycleTheme(1)

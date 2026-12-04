@@ -58,7 +58,7 @@
 | `h` / `←` | Preview | Previous image (when message has multiple) |
 | `l` / `→` | Preview | Next image (when message has multiple) |
 | Click | Any (on image) | Open full-screen preview |
-| `Ctrl+y` | Any | Switch theme |
+| `Ctrl+y` | Any | Switch theme: the list opens on the current theme and the screen previews whichever theme is highlighted; `Enter` keeps it, `Esc` restores the original |
 | `Alt+y` / `Alt+Shift+y` | Normal | Next / previous theme (wraps; saved per workspace) |
 | `Ctrl+s` | Any | Set status (Active / Away / DND snooze) |
 | `q` | Normal | Quit (with confirmation) |
